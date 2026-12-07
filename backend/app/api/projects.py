@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.core.auth import UserIdentity, get_current_user
 from app.db.session import get_db
 from app.schemas.project import ProjectCreate, ProjectRead, ProjectUpdate
+from app.services.productivity import record_recent_access
 from app.services.projects import (
     archive_project,
     create_project,
@@ -37,7 +38,9 @@ def post_project(payload: ProjectCreate, user: UserIdentity = Depends(get_curren
 
 @router.get("/{project_id}", response_model=ProjectRead)
 def get_project_detail(project_id: UUID, user: UserIdentity = Depends(get_current_user), session: Session = Depends(get_db)):
-    return get_project(session, user, project_id)
+    project = get_project(session, user, project_id)
+    record_recent_access(session, user, "project", project_id)
+    return project
 
 
 @router.patch("/{project_id}", response_model=ProjectRead)

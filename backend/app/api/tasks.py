@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.core.auth import UserIdentity, get_current_user
 from app.db.session import get_db
 from app.schemas.task import TaskCreate, TaskRead, TaskUpdate
+from app.services.productivity import record_recent_access
 from app.services.tasks import create_task, delete_task, get_task, list_tasks, update_task
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
@@ -31,7 +32,9 @@ def post_task(payload: TaskCreate, user: UserIdentity = Depends(get_current_user
 
 @router.get("/{task_id}", response_model=TaskRead)
 def get_task_detail(task_id: UUID, user: UserIdentity = Depends(get_current_user), session: Session = Depends(get_db)):
-    return get_task(session, user, task_id)
+    task = get_task(session, user, task_id)
+    record_recent_access(session, user, "task", task_id)
+    return task
 
 
 @router.patch("/{task_id}", response_model=TaskRead)

@@ -4,7 +4,20 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import activity, dashboard, health, integrations, profile, projects, tasks
+from app.api import (
+    activity,
+    analytics,
+    assistant,
+    dashboard,
+    health,
+    integrations,
+    notifications,
+    productivity,
+    profile,
+    projects,
+    search,
+    tasks,
+)
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 
@@ -36,7 +49,19 @@ def create_app() -> FastAPI:
 
     prefix = settings.api_v1_prefix
     application.include_router(health.router)
-    for route in (profile.router, projects.router, tasks.router, activity.router, dashboard.router, integrations.router):
+    for route in (
+        profile.router,
+        projects.router,
+        tasks.router,
+        activity.router,
+        dashboard.router,
+        integrations.router,
+        notifications.router,
+        assistant.router,
+        analytics.router,
+        search.router,
+        productivity.router,
+    ):
         application.include_router(route, prefix=prefix)
     return application
 

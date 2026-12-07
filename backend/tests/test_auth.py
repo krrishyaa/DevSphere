@@ -64,7 +64,7 @@ def test_missing_database_url_stops_backend_with_setup_guidance(monkeypatch):
 
 
 def test_github_adapters_are_explicit_and_never_fake_a_connection():
-    assert MockGitHubClient().list_repositories("test-only-token") == []
+    assert MockGitHubClient().list_repositories("test-only-token").items == []
     with pytest.raises(ValueError):
         MockGitHubClient().list_repositories("")
     with pytest.raises(RuntimeError, match="not configured"):

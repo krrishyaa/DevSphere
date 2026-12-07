@@ -1,6 +1,6 @@
 # DevSphere
 
-DevSphere is a developer command center for privately managing projects, tasks, activity, profile preferences, and optional integrations.
+DevSphere is a developer command center for privately managing projects, tasks, activity, analytics, notifications, and optional developer integrations.
 
 ## Stack
 
@@ -50,17 +50,38 @@ npm run test:e2e
 
 Backend tests use an isolated SQLite test database. PostgreSQL remains the supported application database. Supabase sign-in and GitHub repository access require real provider configuration; missing configuration is surfaced in the UI and health details.
 
+## Optional integrations
+
+Core project and task work does not require GitHub or Gemini configuration. Unconfigured providers remain explicitly disabled.
+
+### GitHub App
+
+Create a GitHub App with read-only repository metadata, contents, pull request, and issues permissions. Set `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, and `GITHUB_APP_CALLBACK_URL` in `backend/.env`. The callback must exactly match `http://localhost:8000/api/v1/integrations/github/callback` for local development. Generate a dedicated encryption key and set `GITHUB_TOKEN_ENCRYPTION_KEY`:
+
+```powershell
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
+Install the App on the account and repositories you want to access. GitHub tokens stay encrypted in the backend database and are never sent to the browser. The workspace supports manual sync and read-only browsing; webhooks and write operations are not implemented.
+
+### Gemini
+
+Set `GEMINI_API_KEY` in `backend/.env` to enable the project assistant and weekly project insights. `GEMINI_MODEL` defaults to `gemini-2.5-flash`. The key is sent only from the backend to Google. AI responses and task suggestions are labeled as generated; suggested tasks are not saved until the user selects and adds them.
+
+Notifications are in-app only. Deadline and milestone reminders are generated when the notification feed is read; no email is sent and no background scheduler is required.
+
 ## Project documents
 
 - [Project specification](docs/PROJECT_SPEC.md)
 - [Architecture](docs/ARCHITECTURE.md)
+- [API contract](docs/API.md)
 - [Implementation plan](docs/IMPLEMENTATION_PLAN.md)
 - [Progress](docs/PROGRESS.md)
 - [Scope gaps](docs/SCOPE_GAPS.md)
 
 ## Configuration
 
-See the root, `backend/.env.example`, and `frontend/.env.example` templates. Required database configuration prevents backend startup. Missing Supabase configuration disables authentication-dependent operations with setup guidance; missing GitHub configuration leaves that optional integration disconnected. No credentials are committed.
+See the root, `backend/.env.example`, and `frontend/.env.example` templates. `DATABASE_URL` is required for backend startup. Supabase configuration is required for browser sign-in and JWT-verified API use. Missing GitHub or Gemini values disable only their respective integrations and the UI shows exact setup instructions. No credentials are committed.
 
 ## Deployment
 

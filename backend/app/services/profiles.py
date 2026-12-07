@@ -34,7 +34,9 @@ def read_preferences(session: Session, user: UserIdentity):
 def update_preferences(session: Session, user: UserIdentity, payload: PreferenceUpdate):
     ensure_profile(session, user)
     preference = get_or_create_preference(session, user.id)
-    preference.theme = payload.theme
+    for key, value in payload.model_dump(exclude_unset=True).items():
+        if value is not None:
+            setattr(preference, key, value)
     session.commit()
     session.refresh(preference)
     return preference

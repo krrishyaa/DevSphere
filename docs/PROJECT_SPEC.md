@@ -1,56 +1,55 @@
 # DevSphere Project Specification
 
-## Product
+## Product and users
 
-DevSphere is a developer command center for one developer to organize projects, tasks, recent activity, preferences, and optional developer-tool integrations. The initial milestone is a responsive, usable single-user workspace backed by authenticated APIs and persistent data.
+DevSphere is a private developer command center for an individual developer. It organizes projects, tasks, activity, recent work, analytics, and optional developer-tool integrations. Team workspaces, assignment, and collaboration remain out of scope for the current product milestone.
 
-## Users and scope
+## Current scope
 
-- The initial user is an individual developer managing their own projects and work.
-- Projects and tasks are private to their owner. Team collaboration and assignment are out of scope.
-- Core scope: account registration, login, profile and preferences; dashboard; project CRUD/search/filter/sort/archive; project-linked task CRUD/search/filter; activity feed; integration status; responsive settings.
-- GitHub is a read-only integration foundation. Until an app is configured and authorized it is shown as disconnected; development tests may use an explicitly named mock adapter.
-- AI, team collaboration, advanced analytics, workflow automation, and production monitoring are reserved for the second milestone.
+- Supabase email authentication, profile, preferences, and protected owner-scoped APIs.
+- Project and task create/read/update/delete flows, search/filter, archive/restore, and project-linked tasks.
+- Data-backed dashboard, paginated activity, project-specific timelines, and recently accessed work.
+- Centralized workspace search across projects, tasks, synchronized repositories, and activity.
+- Analytics derived from saved project/task states and real activity events; no fabricated productivity scores, commits, or coding hours.
+- Optional GitHub App integration for read-only repository metadata, branches, commits, pull requests, and issues; users can link synced repositories to their own projects.
+- Optional Gemini assistant for project Q&A, task proposals, and weekly project insights. The model has no mutation tools. A user must deliberately add suggested tasks.
+- In-app notifications for task deadlines, overdue tasks, project target dates, project completion, GitHub sync/errors, and AI analysis. No email sender is configured.
+- Theme and notification preferences.
 
 ## Product behavior
 
-- Empty accounts show onboarding guidance and zero-valued counts derived from database queries; no sample records are fabricated.
+- Empty accounts show helpful zero-data states. No sample projects, tasks, provider responses, or metrics are fabricated.
 - Every project/task mutation checks ownership on the server and records an activity event in the same transaction.
-- A project can be archived and restored by changing its status. Deletion is explicit and cascades its tasks.
+- A project can be archived/restored by changing status; deletion is explicit and cascades its tasks.
 - Task status is `todo`, `in_progress`, `done`, or `blocked`; priority is `low`, `medium`, `high`, or `critical`.
 - Project status is `planning`, `active`, `on_hold`, `completed`, or `archived`.
-- Theme preference is `system`, `light`, or `dark`.
-- Optional services report their actual configuration state. Missing credentials never produce a simulated connected state.
+- Theme is `system`, `light`, or `dark`.
+- Optional provider status reflects actual configuration and authorization. Missing secrets disable only that provider and show exact setup instructions.
+- Notifications are deduplicated and owner-scoped. Deadline and milestone reminders are generated when the notification list is fetched; they do not send email.
+- AI responses are labeled as generated and may be wrong. Suggestions do not change saved records until the user explicitly submits task creation.
+- An active project is flagged as potentially stalled when no project/task activity was recorded for 14 days. Weekly summaries use the preceding seven days of actual events.
 
 ## Entities and relationships
 
-- `profiles`: one row per Supabase Auth subject; display name and avatar URL.
-- `projects`: owned by a profile; name, description, status, stack, repository URL, start and target dates, timestamps.
+- `profiles`: one row per Supabase Auth subject; display name, email and avatar URL.
+- `user_preferences`: theme and notification toggles.
+- `projects`: owned by a profile; name, description, status, stack, repository URL, start/target dates, completed timestamp, and update timestamps.
 - `tasks`: owned by a profile and optionally linked to an owned project; title, description, status, priority, due date, timestamps.
-- `activities`: owned by a profile; event type, optional related project/task identifiers, JSON metadata, timestamp.
-- `user_preferences`: one row per profile; theme and timestamps.
-- `integrations`: one row per user/provider; provider, connection state, encrypted-token reference only (never raw tokens), timestamps.
-- `repositories`: imported GitHub repository metadata linked to an integration; provider ID, name, URL, default branch, visibility, sync timestamp.
+- `activities`: owned event records with entity references, safe JSON metadata, and timestamp.
+- `integrations`: one row per user/provider; connection and sync state; GitHub tokens stored only as encrypted ciphertext.
+- `github_oauth_states`: hashed, one-use, expiring OAuth state bound to an owner.
+- `repositories`: owner-scoped synced GitHub metadata and bounded detail cache.
+- `project_repositories`: owner-scoped association between an owned project and repository.
+- `notifications`: owner-scoped deduplicated event/reminder history and read timestamp.
+- `recent_access`: owner-scoped recently viewed project/task identifiers and access timestamp.
+- `assistant_conversations` and `assistant_messages`: persisted owner-scoped conversations with one project context.
 
-All application UUIDs are generated by the backend. Profile IDs match the verified Supabase JWT subject. Foreign keys enforce ownership relationships, and user-scoped queries are mandatory.
+Application UUIDs are generated by the backend. Profile IDs match verified Supabase JWT subjects. Foreign keys and owner-scoped repository queries enforce privacy.
 
 ## API contract
 
-All routes are under `/api/v1`; JSON bodies and responses use snake_case. Private routes require `Authorization: Bearer <Supabase access token>`. The backend verifies the token signature, issuer, audience, and expiry against the configured Supabase JWKS. Client-supplied owner IDs are ignored.
+All routes use `/api/v1` by default. Private routes require `Authorization: Bearer <Supabase access token>`. The server derives ownership from the verified subject. Unknown and cross-owner resources return 404. Request validation errors use FastAPI's standard 422 response. See [API contract](API.md) or local OpenAPI at `/docs`.
 
-- `GET /health/live`, `GET /health/ready`: liveness and dependency/configuration readiness.
-- `GET /api/v1/me`; `PATCH /api/v1/me`: current profile and profile update.
-- `GET /api/v1/me/preferences`; `PUT /api/v1/me/preferences`: current theme preference.
-- `GET /api/v1/dashboard`: counts, recent projects, recent activity, and progress from owned records.
-- `GET/POST /api/v1/projects`; `GET/PATCH/DELETE /api/v1/projects/{project_id}`. Query filters: `q`, `status`, `sort`.
-- `POST /api/v1/projects/{project_id}/archive`: archive/restore toggle based on current state.
-- `GET/POST /api/v1/tasks`; `GET/PATCH/DELETE /api/v1/tasks/{task_id}`. Query filters: `q`, `status`, `priority`, `project_id`.
-- `GET /api/v1/activity`: paginated newest-first activity.
-- `GET /api/v1/integrations`: configured state for supported providers.
-- `GET /api/v1/integrations/github/repositories`: read-only list; returns an actionable unavailable response when GitHub is disconnected.
+## Acceptance and limits
 
-Errors use FastAPI's standard validation format and a consistent `detail` message. Missing authentication returns 401; cross-user or unknown entities return 404. List endpoints use bounded pagination.
-
-## Acceptance criteria
-
-The first milestone is accepted when the UI, API, and migrations are implemented; authenticated ownership boundaries and data-backed dashboard/project/task/activity flows are covered by tests; local setup and credential requirements are documented; and services fail clearly when required configuration is absent. Actual Supabase login, PostgreSQL connectivity, and GitHub listing require owner-provided service configuration and are reported as pending until exercised against real accounts.
+The 70% milestone is implemented with the offline tests and adapter-backed provider tests recorded in [Progress](PROGRESS.md). Real PostgreSQL connectivity, Supabase auth, GitHub App authorization/repository reads, and Gemini generation remain credential-dependent checks until real configuration is supplied. Activity history starts when DevSphere records events; analytics does not backfill older timelines. AI rate limiting is in-memory per backend process and is not a global multi-worker limit.

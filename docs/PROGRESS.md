@@ -1,34 +1,39 @@
-# Progress
+# DevSphere progress
 
 ## Current status
 
-Implementation phases 0–9 are complete. The repository began empty with no Git metadata, existing code, docs, or instructions. Node.js 24, Python 3.13, and a PostgreSQL 18 Windows service are present. The local PostgreSQL service requires a password; no database URL or Supabase/GitHub values are configured. Docker is not installed and `psql` is not on PATH (the PostgreSQL client is available at its installation path).
+Milestones 0–9 are complete and pushed to `origin/main`. Milestone 2 (phases 10–17) is implemented and has passed the offline verification below. Real PostgreSQL, Supabase, GitHub App, and Gemini credentials are not configured, so live service acceptance remains pending. No `.env` file or credential was added.
 
-## Completed
+## Milestone 2 completed
 
-- [x] Audited workspace and read the provided first-50% implementation brief.
-- [x] Established project requirements, architecture, data model/API contract, milestones, and scope gaps.
-- [x] Added initial README, split environment templates, and ignore rules.
-- [x] Implemented modular FastAPI and React applications, models/schemas/services, authenticated APIs, application shell, account settings, and disconnected GitHub foundation.
-- [x] Generated the Alembic initial migration, including conditional Supabase RLS policies.
-- [x] Added backend API/authentication tests, frontend component/schema/API tests, and Playwright configuration-state/mobile checks.
-- [x] Updated all phase documentation and reviewed frontend dependencies; `npm audit` reports no known vulnerabilities.
+- **GitHub:** GitHub App OAuth with hashed one-use 10-minute state; Fernet-encrypted server-side token storage/refresh; paginated repository sync, ETags, manual sync, short detail caching, timeouts/rate-limit/error handling; repository search/filter/paging, branch/commit/PR/issue details, project associations, and sync notifications.
+- **Assistant:** Replaceable Gemini provider; owner-scoped project/task context; injection-aware instructions; persisted conversations; project Q&A; validated task proposals requiring a separate explicit create action; weekly AI insights with actual activity, overdue, blocked, completion, and 14-day stalled data; process-local per-user rate limit and analysis notifications.
+- **Analytics/search:** Owner-scoped project and task totals, current task-based completion per project and progress distribution, status/priority, overdue/blocked counts, project/date filters, daily/weekly/monthly recorded activity; PostgreSQL full-text query functions and bounded categorized workspace results.
+- **Notifications/productivity:** Deduplicated database notification history and preferences, task/milestone/project/GitHub/AI events, read/unread controls; recent project/task access; project-specific activity; task filter presets; global search shortcut; quick project/task creation; dashboard analytics and recent-access widgets.
+- **Documentation/security:** Alembic feature migration, API contract, GitHub/Gemini setup guidance, architecture, scope gaps, and milestone tracking updated. New requests remain owner-scoped and external credentials remain backend-only.
 
-## Verification results
+## Verification
 
-- Backend: `python -m pytest -vv` — 13 passed.
-- Migration: `python -m alembic upgrade head` — applied successfully to an isolated SQLite test database.
+- Backend: `python -m pytest -q` — 31 passed; one upstream Starlette/httpx deprecation warning.
 - Backend lint: `python -m ruff check app tests alembic` — passed.
-- Frontend: `npm run build` — passed; route chunks are split.
-- Frontend unit tests: `npm test` — 9 passed.
-- Browser tests: `npm run test:e2e` — 2 passed, including 390px viewport overflow check.
-- Frontend dependency audit: `npm audit` — 0 vulnerabilities.
+- Migration: `alembic upgrade head` and `alembic check` against an isolated SQLite test database — passed; no metadata drift.
+- Frontend: `npm run build` — passed.
+- Frontend unit/component tests: `npm test -- --run` — 16 passed across 6 files, including search, analytics, assistant confirmation, integration state, and notification center/history.
+- Browser tests: `npm run test:e2e` — 2 passed (unconfigured-auth state and 390px setup layout).
+- Frontend dependency audit: `npm audit --audit-level=moderate` — 0 vulnerabilities.
 
-## Credential-dependent verification
+## Live checks requiring real configuration
 
-- PostgreSQL 18 is running locally, but TCP auth rejected a passwordless connection. No password or target database was provided, so no existing local database was modified and the app’s PostgreSQL readiness/migration path remains unverified.
-- Supabase registration/login and live JWT verification need `SUPABASE_URL` and `SUPABASE_ANON_KEY` plus the hosted project configuration.
-- PostgreSQL migration/connection needs a running PostgreSQL instance and `DATABASE_URL`.
-- Live GitHub repository listing needs a GitHub App and user installation authorization. Until then, integration status must remain disconnected.
+- PostgreSQL migration/readiness using the owner's configured database.
+- Supabase signup, email verification, login, and JWT validation.
+- GitHub App user consent, token refresh, live repository sync, and repository detail calls.
+- Gemini chat and insight generation against a real API key/model.
 
-The full local app can be exercised after real backend/frontend environment values are entered in the ignored `.env` files described in the README. No external credentials were invented.
+## Known limits
+
+- Reminder generation occurs when the in-app notification list is read; there is no background scheduler or email sender.
+- Analytics cannot reconstruct activity before DevSphere began recording events.
+- AI throttling is per-user per backend process; a shared limiter is needed before multi-worker global enforcement.
+- GitHub webhooks, write operations, and deeper automation remain deferred.
+
+See [Milestone 2 checklist](MILESTONE_2_PLAN.md), [API contract](API.md), and [scope gaps](SCOPE_GAPS.md).

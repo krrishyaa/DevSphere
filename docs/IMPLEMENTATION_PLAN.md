@@ -14,12 +14,21 @@
 - [x] Phase 9 — complete account/application settings, accessibility/responsive pass, docs and quality checks.
 - [x] Acceptance pass — SQLite migration, tests, frontend build, dependency audit, lint, setup instructions, and credential-dependent checks are documented. Live PostgreSQL and Supabase workflows remain pending real configuration.
 
-## Second 50%: explicitly deferred
+## Milestone 2: implementation from 50% to 70%
 
-- Advanced AI assistant and project analysis.
-- Advanced GitHub analytics and repository synchronization.
-- Automated workflows, knowledge retrieval and team collaboration.
-- Advanced notifications and production deployment/monitoring hardening.
+- [x] Phase 10 — GitHub App OAuth, encrypted tokens, repository sync/details, and project associations.
+- [x] Phase 11 — Optional Gemini assistant, persisted conversations, task proposals, and project insights.
+- [x] Phase 12 — Real-record analytics, project/date filters, and dashboard summaries.
+- [x] Phase 13 — Centralized owner-scoped workspace search.
+- [x] Phase 14 — Persistent in-app notifications and preferences.
+- [x] Phase 15 — Recent access, project history, task presets, and keyboard search.
+- [x] Phase 16 — API validation, pagination, timeouts, rate limits, transaction and ownership checks.
+- [x] Phase 17 — Offline tests, security review, and documentation updates.
+- Live acceptance against PostgreSQL, Supabase, GitHub, and Gemini remains pending credentials.
+
+## Final milestone: deferred
+
+- Advanced AI agents and workflows, team collaboration, deeper GitHub automation, additional integrations, export/reporting, production deployment and monitoring, shared multi-worker rate limiting, and comprehensive end-to-end QA.
 
 ## Working assumptions
 

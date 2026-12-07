@@ -1,7 +1,8 @@
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
-from pydantic import Field, HttpUrl, field_validator
+from pydantic import Field, HttpUrl, field_validator, model_validator
 
 from app.schemas.common import ReadModel
 
@@ -29,9 +30,21 @@ class ProfileUpdate(ReadModel):
 
 
 class PreferenceRead(ReadModel):
-    theme: str
+    theme: Literal["system", "light", "dark"]
+    notifications_enabled: bool
+    task_due_reminders: bool
+    project_milestone_reminders: bool
     updated_at: datetime
 
 
 class PreferenceUpdate(ReadModel):
-    theme: str = Field(pattern="^(system|light|dark)$")
+    theme: Literal["system", "light", "dark"] | None = None
+    notifications_enabled: bool | None = None
+    task_due_reminders: bool | None = None
+    project_milestone_reminders: bool | None = None
+
+    @model_validator(mode="after")
+    def require_preference(self):
+        if not any(value is not None for value in self.model_dump().values()):
+            raise ValueError("At least one preference must be provided.")
+        return self

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowDownRight, ArrowUpRight, CheckCircle2, CirclePlus, Clock3, FolderKanban, ListTodo, Plus, Sparkles } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, BarChart3, CheckCircle2, CirclePlus, Clock3, FolderKanban, History, ListTodo, Plus, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api } from "../../lib/api";
 import type { Dashboard, Profile } from "../../lib/types";
@@ -16,6 +16,8 @@ function ProgressRing({ progress }: { progress: number }) {
 export function DashboardPage() {
   const profile = useQuery({ queryKey: ["profile"], queryFn: () => api<Profile>("/me") });
   const dashboard = useQuery({ queryKey: ["dashboard"], queryFn: () => api<Dashboard>("/dashboard") });
+  const recentAccess = useQuery({ queryKey: ["recent-access"], queryFn: () => api<{ entity_type: string; entity_id: string; title: string; url: string; accessed_at: string }[]>("/recent-access") });
+  const analytics = useQuery({ queryKey: ["analytics", "dashboard"], queryFn: () => api<{ total_activity: number; completed_tasks: number; overdue_tasks: number }>("/analytics?days=7&grain=day") });
   if (dashboard.isLoading) return <div className="page-wide"><Loading label="Gathering your workspace" /></div>;
   if (dashboard.isError) return <div className="page-wide"><PageHeader title="Overview" description="Your developer command center." /><ErrorPanel message={dashboard.error.message} onRetry={() => void dashboard.refetch()} /></div>;
   if (!dashboard.data) return <div className="page-wide"><Loading label="Gathering your workspace" /></div>;
@@ -34,6 +36,8 @@ export function DashboardPage() {
       <MetricCard label="Tasks to focus on" value={data.pending_tasks} icon={<Clock3 size={18} />} iconClass="metric-amber" footer="Waiting for your next step" />
       <MetricCard label="Completed projects" value={data.completed_projects} icon={<CheckCircle2 size={18} />} iconClass="metric-blue" footer="You made it happen" />
     </section>
+
+    <section className="dashboard-insights" aria-label="Weekly activity and recently accessed work"><Card className="dashboard-insight-card"><div className="dashboard-insight-heading"><span><BarChart3 size={16} /></span><div><b>Last 7 days</b><small>Recorded workspace activity</small></div><Link to="/analytics">Analytics <ArrowUpRight size={13} /></Link></div>{analytics.isError ? <p className="dashboard-insight-empty">Weekly analytics are unavailable right now.</p> : analytics.data ? <div className="dashboard-insight-stats"><span><b>{analytics.data.total_activity}</b> activity events</span><span><b>{analytics.data.completed_tasks}</b> tasks completed</span><span><b>{analytics.data.overdue_tasks}</b> overdue tasks</span></div> : <Loading label="Loading weekly activity" />}</Card><Card className="dashboard-insight-card"><div className="dashboard-insight-heading"><span><History size={16} /></span><div><b>Recently opened</b><small>Your last visited projects and tasks</small></div></div>{recentAccess.isError ? <p className="dashboard-insight-empty">Recent access is unavailable right now.</p> : recentAccess.isLoading ? <Loading label="Loading recent work" /> : recentAccess.data?.length ? <div className="recent-access-list">{recentAccess.data.slice(0, 4).map((item) => <Link key={`${item.entity_type}-${item.entity_id}`} to={item.url}><span>{item.title}</span><small>{item.entity_type} · {relativeTime(item.accessed_at)}</small></Link>)}</div> : <p className="dashboard-insight-empty">Projects and tasks you open will appear here.</p>}</Card></section>
 
     <div className="dashboard-grid">
       <section className="dashboard-section"><div className="section-heading"><div><p className="eyebrow">IN MOTION</p><h2>Recent projects</h2></div><Link to="/projects" className="section-link">All projects <ArrowUpRight size={14} /></Link></div>

@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.core.auth import UserIdentity
 from app.models.task import Task
+from app.repositories.productivity import delete_recent_task_access
 from app.repositories.profiles import ensure_profile
 from app.repositories.tasks import (
     add_task,
@@ -66,5 +67,6 @@ def update_task(session: Session, user: UserIdentity, task_id: UUID, payload: Ta
 def delete_task(session: Session, user: UserIdentity, task_id: UUID) -> None:
     item = get_task(session, user, task_id)
     record_activity(session, user_id=user.id, event_type="task_deleted", entity_type="task", entity_id=item.id, metadata={"title": item.title})
+    delete_recent_task_access(session, user.id, item.id)
     delete_task_record(session, item)
     session.commit()

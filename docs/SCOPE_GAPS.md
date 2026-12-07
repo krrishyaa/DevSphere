@@ -1,13 +1,14 @@
-# Scope Gaps and Assumptions
+# Scope gaps and operational assumptions
 
-No earlier product specification or implementation was present in the workspace. The supplied implementation brief is the initial scope authority.
-
-| Gap | Working assumption | Effect |
+| Gap | Current behavior | Follow-up needed |
 | --- | --- | --- |
-| PostgreSQL 18 service is running locally, but its password and target database are not available | Keep PostgreSQL as the required runtime database; use injected SQLite only in tests | No local DB was modified; live DB readiness/migrations cannot be demonstrated until `DATABASE_URL` is configured |
-| Supabase project credentials are unavailable | Implement browser email-auth wiring and backend JWT verification, but report auth as unconfigured | Real sign-up/login cannot be exercised in this workspace |
-| GitHub App credentials/install flow are unspecified | Implement a disconnected adapter boundary and settings status; do not store tokens or imply connection | Repository listing is unavailable until app installation authorization is implemented/configured |
-| Product branding/assets were not provided | Use a restrained dark-first developer workspace identity with CSS tokens and Lucide icons | Visual choices remain replaceable |
-| Email verification/reset delivery depends on Supabase project settings | Wire Supabase Auth flows and expose clear errors | Actual email delivery is provider-dependent |
+| PostgreSQL credentials/database name are not configured in this workspace | Runtime still requires a real PostgreSQL `DATABASE_URL`; isolated SQLite is used for tests and migration checks | Configure the owner's intended PostgreSQL URL, then run `alembic upgrade head` and verify readiness against it |
+| Supabase project credentials are unavailable | Browser auth and JWT verification are implemented; auth setup state remains explicit | Set real `SUPABASE_URL`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_ANON_KEY`; verify email and JWT flows |
+| GitHub App credentials and installation consent are unavailable | OAuth, encrypted token storage, sync, repository detail APIs, and explicit test adapter are implemented; no live account is represented | Set the GitHub App ID/secret/callback and Fernet key, install it with read-only permissions, and verify real sync |
+| Gemini API key is unavailable | Assistant/provider code, persisted conversations, proposal flow, weekly-insight endpoint, and isolated mock tests are implemented; UI reports Gemini as unconfigured | Set `GEMINI_API_KEY` (and optional `GEMINI_MODEL`) and verify provider generation with a real account |
+| Historical project/task activity predates DevSphere event recording | Analytics shows actual current states and recorded activity trends; older trend periods are not backfilled | No backfill is planned unless the product later requires imported history |
+| Reminder scheduling | Due-task and milestone reminders are generated and deduplicated when the notification feed is read; the shell polls while open | A background scheduler is a future deployment choice if reminders must arrive while users are away |
+| AI request throttling uses process memory | Six provider calls per user per minute per backend process | Add a shared limiter before running multiple workers if global enforcement is required |
+| GitHub webhook updates | Integration supports manual sync and conditional reads; no webhook endpoint is configured | Deferred until event-driven sync is needed; no signature verification is applicable without a webhook |
 
-These assumptions do not add product capabilities beyond the supplied first-milestone scope.
+No provider credentials or external service responses are fabricated. The pending live checks do not block local feature development or the isolated test adapters.
