@@ -1,0 +1,71 @@
+from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
+from uuid import uuid4
+
+import jwt
+import pytest
+from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi import HTTPException
+from fastapi.security import HTTPAuthorizationCredentials
+
+from app.core import auth, config
+from app.core.config import Settings
+from app.integrations.github import MockGitHubClient, UnconfiguredGitHubClient
+
+
+def test_jwt_signature_issuer_audience_and_identity(monkeypatch):
+    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    public_key = private_key.public_key()
+    identity_id = uuid4()
+    issuer = "https://workspace.supabase.co/auth/v1"
+    token = jwt.encode({
+        "sub": str(identity_id),
+        "iss": issuer,
+        "aud": "authenticated",
+        "exp": datetime.now(UTC) + timedelta(minutes=5),
+        "email": "owner@example.test",
+        "user_metadata": {"full_name": "Workspace Owner"},
+    }, private_key, algorithm="RS256")
+
+    class FakeJwksClient:
+        def get_signing_key_from_jwt(self, _token):
+            return SimpleNamespace(key=public_key)
+
+    monkeypatch.setattr(auth, "_jwks_client", lambda _url: FakeJwksClient())
+    settings = Settings(app_env="test", database_url="sqlite+pysqlite:///:memory:", supabase_url="https://workspace.supabase.co")
+    identity = auth.get_current_user(HTTPAuthorizationCredentials(scheme="Bearer", credentials=token), settings)
+    assert identity.id == identity_id
+    assert identity.email == "owner@example.test"
+    assert identity.display_name == "Workspace Owner"
+
+
+def test_authentication_disabled_reports_setup_instructions():
+    settings = Settings(app_env="test", database_url="sqlite+pysqlite:///:memory:")
+    token = HTTPAuthorizationCredentials(scheme="Bearer", credentials="token")
+    with pytest.raises(HTTPException) as result:
+        auth.get_current_user(token, settings)
+    assert result.value.status_code == 503
+    assert "SUPABASE_URL" in result.value.detail
+    assert "VITE_SUPABASE_ANON_KEY" in result.value.detail
+
+
+def test_invalid_optional_supabase_url_disables_auth_without_blocking_database():
+    settings = Settings(app_env="test", database_url="sqlite+pysqlite:///:memory:", supabase_url="not-a-url")
+    assert settings.supabase_url is None
+
+
+def test_missing_database_url_stops_backend_with_setup_guidance(monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    config.get_settings.cache_clear()
+    with pytest.raises(RuntimeError) as result:
+        config.get_settings()
+    assert "DATABASE_URL" in str(result.value)
+    assert "backend/.env.example" in str(result.value)
+
+
+def test_github_adapters_are_explicit_and_never_fake_a_connection():
+    assert MockGitHubClient().list_repositories("test-only-token") == []
+    with pytest.raises(ValueError):
+        MockGitHubClient().list_repositories("")
+    with pytest.raises(RuntimeError, match="not configured"):
+        UnconfiguredGitHubClient().list_repositories("")

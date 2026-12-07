@@ -1,0 +1,50 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Check, CircleUserRound, Laptop, LogOut, Moon, Palette, Sun } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../app/AuthProvider";
+import { api } from "../../lib/api";
+import type { Profile } from "../../lib/types";
+import { Button, Card, ErrorPanel, Input, Loading, PageHeader } from "../../components/ui";
+
+const themes = [
+  { value: "light", label: "Light", icon: Sun, description: "Bright and focused" },
+  { value: "dark", label: "Dark", icon: Moon, description: "Easy on the eyes" },
+  { value: "system", label: "System", icon: Laptop, description: "Follow your device" },
+];
+
+export function SettingsPage() {
+  const auth = useAuth();
+  const navigate = useNavigate();
+  const client = useQueryClient();
+  const profile = useQuery({ queryKey: ["profile"], queryFn: () => api<Profile>("/me") });
+  const preferences = useQuery({ queryKey: ["preferences"], queryFn: () => api<{ theme: string }>("/me/preferences") });
+  const [name, setName] = useState("");
+  const [avatar, setAvatar] = useState("");
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => { if (profile.data) { setName(profile.data.display_name); setAvatar(profile.data.avatar_url || ""); } }, [profile.data]);
+  const saveProfile = useMutation({ mutationFn: (body: { display_name: string; avatar_url: string | null }) => api<Profile>("/me", { method: "PATCH", body: JSON.stringify(body) }), onSuccess: (value) => { client.setQueryData(["profile"], value); setSaved(true); setError(""); window.setTimeout(() => setSaved(false), 2500); }, onError: (cause) => setError(cause.message) });
+  const saveTheme = useMutation({ mutationFn: (theme: string) => api<{ theme: string }>("/me/preferences", { method: "PUT", body: JSON.stringify({ theme }) }), onSuccess: (value) => { client.setQueryData(["preferences"], value); setError(""); }, onError: (cause) => setError(cause.message) });
+  const selectedTheme = preferences.data?.theme || "dark";
+
+  function submit(event: FormEvent) {
+    event.preventDefault(); setSaved(false); setError("");
+    saveProfile.mutate({ display_name: name.trim(), avatar_url: avatar.trim() || null });
+  }
+
+  async function logout() {
+    await auth.signOut(); client.clear(); navigate("/login");
+  }
+
+  if (profile.isLoading || preferences.isLoading) return <div className="page-wide"><Loading label="Loading your settings" /></div>;
+  if (profile.isError) return <div className="page-wide"><PageHeader title="Settings" description="Your account and workspace preferences." /><ErrorPanel message={profile.error.message} onRetry={() => void profile.refetch()} /></div>;
+  if (preferences.isError) return <div className="page-wide"><PageHeader title="Settings" description="Your account and workspace preferences." /><ErrorPanel message={preferences.error.message} onRetry={() => void preferences.refetch()} /></div>;
+  return <div className="page-wide settings-page">
+    <PageHeader eyebrow="MAKE IT YOURS" title="Settings" description="Your account, your preferences, your workspace." />
+    {error && <div className="mb-5"><ErrorPanel message={error} /></div>}
+    <section className="settings-section"><div className="settings-section-heading"><span className="settings-heading-icon"><CircleUserRound size={18} /></span><div><h2>Personal profile</h2><p>This is how you’ll show up in your workspace.</p></div></div><Card className="settings-card"><form onSubmit={submit} className="profile-settings-form"><div className="settings-avatar">{name.trim().slice(0, 1).toUpperCase() || "D"}</div><div className="profile-fields"><label className="field-wrap"><span className="field-label">Display name</span><Input value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required /></label><label className="field-wrap"><span className="field-label">Email address</span><Input value={profile.data?.email || auth.session?.user.email || ""} readOnly disabled /><span className="field-hint">Managed by Supabase Auth.</span></label><label className="field-wrap"><span className="field-label">Avatar URL <span className="optional-label">OPTIONAL</span></span><Input value={avatar} onChange={(event) => setAvatar(event.target.value)} type="url" placeholder="https://example.com/avatar.png" /></label><div className="profile-save-row"><Button disabled={saveProfile.isPending}>{saved && <Check size={15} />}{saveProfile.isPending ? "Saving…" : saved ? "Changes saved" : "Save profile"}</Button>{saved && <span className="save-confirmation">Your profile is up to date.</span>}</div></div></form></Card></section>
+    <section className="settings-section"><div className="settings-section-heading"><span className="settings-heading-icon"><Palette size={18} /></span><div><h2>Appearance</h2><p>Choose how DevSphere looks on this device.</p></div></div><Card className="appearance-card">{themes.map(({ value, label, icon: Icon, description }) => <button key={value} className={`theme-choice ${selectedTheme === value ? "theme-choice-active" : ""}`} onClick={() => saveTheme.mutate(value)} aria-pressed={selectedTheme === value}><span className="theme-choice-icon"><Icon size={18} /></span><span className="theme-choice-copy"><b>{label}</b><small>{description}</small></span><span className="theme-radio">{selectedTheme === value && <i />}</span></button>)}</Card></section>
+    <section className="settings-section"><div className="settings-section-heading"><span className="settings-heading-icon"><LogOut size={18} /></span><div><h2>Account session</h2><p>Manage the session for this device.</p></div></div><Card className="session-card"><div><b>Signed in as {profile.data?.email || auth.session?.user.email}</b><span>Your data is private to your account.</span></div><Button variant="secondary" onClick={() => void logout()}><LogOut size={15} />Sign out</Button></Card></section>
+  </div>;
+}
