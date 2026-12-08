@@ -1,60 +1,87 @@
-# DevSphere Architecture
+# DevSphere architecture
 
-## System boundaries
+## Runtime boundaries
 
 ```text
-React/Vite browser app
-  ├─ Supabase Auth client (public URL + anon key only)
-  └─ typed API client + TanStack Query
-       └─ FastAPI routers → services → repositories → SQLAlchemy → PostgreSQL
-                                      ├─ Supabase JWT/JWKS verifier
-                                      ├─ GitHub App adapter + encrypted user tokens
-                                      └─ Gemini provider adapter (optional)
+React + TypeScript + Vite browser app
+  ├─ Supabase Auth client (public project URL + anon key)
+  └─ Typed API client / TanStack Query
+       └─ FastAPI routers
+            └─ Domain services
+                 ├─ Repositories → SQLAlchemy → PostgreSQL
+                 ├─ Supabase JWKS/JWT verifier
+                 ├─ GitHub App REST client (optional, read-only)
+                 ├─ Signed GitHub webhook handler (optional, inbound only)
+                 └─ Gemini provider adapter (optional)
 ```
 
-The frontend never receives database credentials, Supabase service-role keys, GitHub app secrets, or GitHub installation tokens. The backend verifies user access tokens and scopes every query by the verified subject. Supabase Auth is the identity provider; the app database stores a matching profile ID and application-owned data.
+The browser does not receive database credentials, Supabase service-role keys, GitHub secrets/tokens or Gemini keys. FastAPI derives the owner from a verified Supabase JWT. GitHub webhooks are the one public provider ingress route and are authenticated with HMAC-SHA256 before parsing/processing.
 
-## Repository layout
+## Code organization
 
-- `frontend/src/app`: router, providers, auth state, shared shell and components.
-- `frontend/src/features`: dashboard, projects, tasks, activity, analytics, search, assistant, settings, integrations.
-- `frontend/src/lib`: API client, schemas, formatting, Supabase client.
-- `backend/app/api`: routers and dependency injection.
-- `backend/app/core`: settings, logging, auth and exception handling.
-- `backend/app/db`: SQLAlchemy base, session and migrations.
-- `backend/app/models`, `schemas`, `repositories`, `services`, `integrations`: persistence and domain boundaries.
-- `backend/tests`: isolated API/unit tests using SQLite and injected auth identity.
+- `frontend/src/app`: routes, auth state, providers, shell and shared UI.
+- `frontend/src/features`: dashboard, projects, project detail, tasks, activity, analytics, search, reports, notifications, assistant, settings and integrations.
+- `frontend/src/lib`: typed API/download client, Zod schemas, formatting and Supabase client.
+- `backend/app/api`: HTTP routers, dependency overrides and request validation.
+- `backend/app/core`: settings, JWT auth and safe logging.
+- `backend/app/db`: SQLAlchemy base/session and Alembic environment.
+- `backend/app/models`: persisted profile, workspace, integration, assistant and notification entities.
+- `backend/app/schemas`: Pydantic request/response contracts.
+- `backend/app/repositories`: owner-scoped query and persistence operations.
+- `backend/app/services`: domain workflows and transaction boundaries.
+- `backend/app/integrations`: replaceable GitHub and AI client/provider interfaces plus mock adapters for tests.
+- `backend/tests`: isolated API/service tests with SQLite and injected test identity/providers.
 
-## Configuration and startup
+## Request and transaction flow
 
-`backend/.env` and `frontend/.env.local` are private and ignored. Separate `.env.example` templates identify backend and frontend variables. PostgreSQL `DATABASE_URL` is required for the production/local service; SQLAlchemy tests inject a temporary SQLite URL. Supabase URL and anon key configure browser authentication; missing values disable sign-in with an exact setup message. Backend JWT verification is unavailable without `SUPABASE_URL` and returns 503 only for protected endpoints; liveness remains available. GitHub App and Gemini credentials are optional and each disables only its own integration when absent. No secret values are logged.
+FastAPI validates input at the route boundary. Protected routes resolve the JWT to a `UserIdentity`, then services pass that identity to owner-filtered repositories. Mutations record corresponding activity/notifications in the same SQLAlchemy transaction and commit only after the full operation is prepared. Cross-owner IDs are treated as not found. External service adapters are injected with FastAPI dependencies, making their error handling independently testable.
 
-## Data and transactions
+The public GitHub webhook endpoint validates byte length and HMAC before JSON schema validation. A unique delivery ID and payload hash establish idempotency. A valid selected event may invalidate repository detail cache and record only safe, bounded metadata on linked projects. It does not initiate an outbound GitHub mutation. Export routes generate owner-scoped, bounded responses and mark downloads `no-store`.
 
-SQLAlchemy 2 models use UUID primary keys, UTC timestamps, foreign keys, and indexes. Alembic owns schema evolution. A repository handles scoped reads and writes, while services enforce transitions and create corresponding activity rows in the same database transaction. User-owned entities return 404 when they do not exist or belong to another subject. Milestone 2 adds encrypted GitHub credentials, imported repositories and project links, OAuth state, notifications/preferences, recent access, and persisted assistant conversations/messages.
+## Data model and migrations
 
-PostgreSQL is the supported application database. SQLite is supported only as a test adapter; its limitations are not treated as production behavior. Supabase-managed Auth users are external; profile/application tables are created by Alembic. The initial migration enables `auth.uid()`-scoped row-level policies when run in a Supabase database. The backend also scopes every query to the verified subject; deployments using a database role that bypasses RLS still retain the API ownership checks.
+Application tables use UUID identifiers and UTC timestamps. Supabase Auth is the identity source; `profiles.id` matches the verified JWT subject. SQLAlchemy models are registered in `backend/app/models`, and Alembic revisions define all schema changes.
+
+Key relationships include:
+
+- A profile owns projects, tasks, activity, notifications, settings, recent access, integrations and assistant conversations.
+- A task optionally belongs to an owned project.
+- A GitHub integration owns synchronized repositories; an owned project can link to an owned repository.
+- An assistant conversation has one project context and owner; messages must match the conversation owner.
+- `github_webhook_deliveries` stores delivery ID, payload digest and limited event metadata for idempotency; it does not store raw webhook bodies.
+
+Milestone migration `4dc9a6e1f203` strengthens same-owner foreign keys for repository/integration and project/repository associations, assistant conversation/message ownership, and creates the delivery table. PostgreSQL is the supported application database. SQLite is used for isolated tests and migration verification; it is not evidence of PostgreSQL production behavior. Initial migrations enable RLS on user-owned tables when using Supabase PostgreSQL; application-level owner predicates remain mandatory regardless of the DB role.
+
+## Authentication and configuration
+
+Supabase email auth runs in the browser with public client settings. FastAPI validates token signature using cached JWKS, issuer, audience, expiry and subject. `DATABASE_URL` is required for service startup. In production, PostgreSQL TLS, Supabase HTTPS, exact HTTPS CORS origins and a deployed HTTPS `FRONTEND_APP_URL` are required. Invalid/missing required configuration reports environment-variable names. GitHub, GitHub webhooks and Gemini are independently optional and display disabled/unconfigured status when absent.
 
 ## Frontend behavior
 
-React Router handles page navigation. TanStack Query owns server state and cache invalidation. React Hook Form and Zod validate forms. A single API client attaches the current access token and normalizes errors. Auth-required routes redirect to login; unconfigured auth shows setup instructions, never a fabricated session. Theme choice is stored in user preferences when signed in and falls back to browser storage before authentication.
+React Router provides the application pages and protected routes. TanStack Query owns server state and mutations; query cache invalidation follows successful API actions. React Hook Form and Zod validate user forms. The typed API client adds the current Supabase access token and gives consistent errors; the download client handles authenticated CSV/JSON/Markdown attachments and download metadata. Unconfigured auth shows setup guidance rather than a fake session. Shared layout and design tokens provide responsive and keyboard-accessible navigation.
 
-## Optional integrations
+## AI boundaries
 
-`GitHubClient` and `AIProvider` are replaceable interfaces. GitHub uses the GitHub App user OAuth flow, stores only Fernet-encrypted access/refresh tokens in the backend database, refreshes expiring tokens, paginates repository results, and uses ETags plus a short repository-details cache. The REST adapter is enabled only when all GitHub configuration is valid and a user completes OAuth. Its fake adapter is injected only by tests. Gemini is called from the backend; API keys never enter frontend bundles. Missing provider configuration returns a disabled status and setup instructions.
+The `AIProvider` interface supports the configured Gemini adapter, an unconfigured adapter and test-only mock adapter. Project Q&A context contains one owned project, up to ten tasks, up to ten recent activity entries and at most six prior messages. Reference data and conversation transcripts are marked untrusted; unrelated projects are never included. Insight/suggestion endpoints use their own bounded factual project inputs. Output length is capped, one retry is allowed only for transient 5xx responses, timeouts/provider errors are normalized, and requests are rate-limited per user per process.
 
-Assistant context is limited to an owned project, its tasks, and (for weekly insights) its recent owned activity. Project, task, activity and conversation fields are treated as untrusted prompt data. The model has no database tools. Task suggestions are validated proposals and persist only after a separate authenticated task-create request. AI requests use a six-per-user-per-minute in-memory limiter per backend process.
+The model has no database tools. Structured task suggestions are parsed and validated, shown as generated proposals, and persisted only after a separate authenticated user action. Gemini API keys are loaded only in backend configuration. The adapter currently uses the supported GenerateContent REST endpoint; a future migration to Google's newer Interactions API may be appropriate as that API evolves.
 
-Search uses PostgreSQL full-text query functions for production and SQLite `ILIKE` in tests, with owner-scoped bounded result groups. Analytics counts come from current database records and completion/activity events; historical periods are not reconstructed before activity tracking. Notification deadline reminders are deduplicated when the notification feed is read; there is no scheduler or email sender. Recent access is recorded on owned project/task detail reads.
+## GitHub boundaries
+
+`GitHubClient` separates production REST calls from a test mock. User OAuth uses a random one-use ten-minute state stored as a hash. Provider tokens are Fernet-encrypted before database storage. Repository sync and detail views are read-only, paginated, use conditional requests/cache, and handle rate limits/timeouts. Signed webhook support is separately configured; selected events only invalidate cached repository data/record project activity, and installation revocation clears stored token ciphertext. No push, branch modification, issue/PR mutation or merge operation exists.
+
+## Search, analytics and notifications
+
+Search uses PostgreSQL full-text functions in production and SQLite-compatible behavior in tests, always with owner constraints and bounded result categories. Analytics derive counts from current project/task records and recorded events; no synthetic scores or historical backfill are generated. Notification history is owner-scoped and deduplicated. Deadline/milestone reminders are evaluated when the user reads the feed; no background scheduler or email sender is deployed. Recently accessed records are recorded from owned detail reads.
 
 ## Security and operations
 
-- Pydantic validates request payloads; URL fields allow only HTTP(S).
-- CORS origins are explicitly configured.
-- JWTs are checked against issuer, JWKS signature, audience and expiry.
-- Ownership is derived only from verified JWT claims.
-- Structured logging omits authorization headers, payload secrets and environment values.
-- GitHub OAuth state is random, hashed in storage, expires after ten minutes, and is consumed before exchanging the code. Provider errors avoid response-body and credential leakage.
-- AI content is identified in the UI and never applies database mutations directly. The in-memory AI request limiter is suitable for a single backend process; multi-worker deployments need a shared limiter before relying on the limit as a global control.
-- Health endpoints distinguish process liveness from database/configuration readiness.
-- API docs are available from FastAPI at `/docs` in local development.
+- Pydantic schemas validate HTTP payloads; CORS origins cannot be wildcarded.
+- API and frontend deployment policies set MIME sniffing, frame, referrer, permissions, CSP and HTTPS headers.
+- Secrets do not enter frontend bundles or normal logs. Unexpected server errors return a generic response.
+- GitHub webhooks enforce a 1 MB raw body bound, HMAC-SHA256 constant-time validation, payload schema checks and idempotency constraints.
+- Export routes enforce ownership and page caps, escape CSV formulas and disable caching.
+- Health liveness is independent of dependencies; readiness checks the database and reports current optional integration configuration.
+- AI rate limits are process-local. Shared state is needed for global enforcement across workers.
+
+See [Security audit](SECURITY_AUDIT.md), [API reference](API_REFERENCE.md), [Setup](SETUP.md) and [Deployment](DEPLOYMENT.md) for operational detail.

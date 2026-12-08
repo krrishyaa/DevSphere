@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -33,18 +34,23 @@ class GeminiProvider:
             raise AIProviderError("AI is disabled. Set GEMINI_API_KEY in backend/.env to enable the assistant.")
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.settings.gemini_model}:generateContent"
         try:
-            response = self.client.post(
-                url,
-                headers={
-                    "x-goog-api-key": self.settings.gemini_api_key.get_secret_value(),
-                    "Content-Type": "application/json",
-                },
-                json={
-                    "systemInstruction": {"parts": [{"text": system_instruction}]},
-                    "contents": contents,
-                    "generationConfig": {"maxOutputTokens": 1200, "temperature": 0.35},
-                },
-            )
+            for attempt in range(2):
+                response = self.client.post(
+                    url,
+                    headers={
+                        "x-goog-api-key": self.settings.gemini_api_key.get_secret_value(),
+                        "Content-Type": "application/json",
+                    },
+                    json={
+                        "systemInstruction": {"parts": [{"text": system_instruction}]},
+                        "contents": contents,
+                        # Gemini 3 models reject legacy sampling parameters such as temperature.
+                        "generationConfig": {"maxOutputTokens": 1000},
+                    },
+                )
+                if response.status_code not in {500, 502, 503, 504} or attempt == 1:
+                    break
+                time.sleep(0.15)
         except httpx.TimeoutException as exc:
             raise AIProviderError("Gemini took too long to respond. Try again.") from exc
         except httpx.HTTPError as exc:

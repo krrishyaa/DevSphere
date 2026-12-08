@@ -2,7 +2,7 @@ from collections.abc import Generator
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
@@ -19,6 +19,7 @@ from app.schemas.integrations import (
     RepositoryPage,
     RepositoryRead,
 )
+from app.services.github_webhooks import process_github_webhook
 from app.services.integrations import (
     complete_github_connection,
     get_github_repository_details,
@@ -33,6 +34,7 @@ from app.services.integrations import (
 )
 
 router = APIRouter(prefix="/integrations", tags=["integrations"])
+MAX_WEBHOOK_BYTES = 1_000_000
 
 
 def get_github_client(settings: Settings = Depends(get_settings)) -> Generator[GitHubClient, None, None]:
@@ -76,6 +78,36 @@ def github_callback(
         return RedirectResponse(github_frontend_result(settings, "error", query_reason), status_code=303)
     location = complete_github_connection(session, code=code, raw_state=state, settings=settings, client=client)
     return RedirectResponse(location, status_code=303)
+
+
+@router.post("/github/webhook", status_code=202)
+async def receive_github_webhook(
+    request: Request,
+    session: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
+    if not settings.github_webhook_secret:
+        raise HTTPException(status_code=503, detail="GitHub webhooks are disabled. Set GITHUB_WEBHOOK_SECRET in backend/.env.")
+    content_length = request.headers.get("content-length")
+    if content_length:
+        try:
+            if int(content_length) > MAX_WEBHOOK_BYTES:
+                raise HTTPException(status_code=413, detail="GitHub webhook payload exceeds the 1 MB limit.")
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="Content-Length header is invalid.") from exc
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > MAX_WEBHOOK_BYTES:
+            raise HTTPException(status_code=413, detail="GitHub webhook payload exceeds the 1 MB limit.")
+        body.extend(chunk)
+    return process_github_webhook(
+        session,
+        settings,
+        raw_body=bytes(body),
+        signature=request.headers.get("x-hub-signature-256"),
+        delivery_id=request.headers.get("x-github-delivery"),
+        event_type=request.headers.get("x-github-event"),
+    )
 
 
 @router.post("/github/sync", response_model=GitHubSyncResult)

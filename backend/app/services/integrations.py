@@ -58,6 +58,7 @@ def list_integrations(session: Session, user: UserIdentity, settings: Settings) 
             "sync_status": github.sync_status if github else "idle",
             "sync_error": github.sync_error if github else None,
             "message": github_message,
+            "webhook_configured": settings.github_webhook_configured,
         },
         {
             "provider": "gemini",

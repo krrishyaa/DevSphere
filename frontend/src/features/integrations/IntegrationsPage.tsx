@@ -16,6 +16,7 @@ type Integration = {
   sync_status?: string | null;
   sync_error?: string | null;
   message: string | null;
+  webhook_configured?: boolean;
 };
 type Repository = {
   id: string;
@@ -110,7 +111,7 @@ export function IntegrationsPage() {
       <div className="integration-header"><div className="integration-brand github-brand"><Github size={24} /></div><div className="integration-copy"><div className="integration-title"><h2>GitHub</h2><Badge tone={github.connected ? "green" : "neutral"}>{github.connected ? "Connected" : "Disconnected"}</Badge></div><p>Read repository metadata, activity, branches, commits, pull requests, and issues.</p></div><span className="integration-status-pill"><i className={github.connected ? "connected-dot" : ""} />{github.connected ? github.github_login || "Active" : "Not connected"}</span></div>
       <div className="integration-divider" />
       <div className="integration-capabilities"><div><span><GitBranch size={15} /></span><b>Read-only access</b><small>Repository, commit and pull request reads.</small></div><div><span><ShieldCheck size={15} /></span><b>GitHub App</b><small>App permissions limit repository data access.</small></div><div><span><LockKeyhole size={15} /></span><b>Server-side tokens</b><small>Tokens are encrypted in the backend database.</small></div></div>
-      <div className="integration-notice"><span className="notice-icon"><PlugZap size={16} /></span><div><b>{github.connected ? "GitHub is connected" : "GitHub is disconnected"}</b><p>{github.sync_error || github.message || (github.connected ? "Repository access is ready." : "Connect an authorized GitHub App account to begin.")}</p><span className="integration-config">{github.connected ? `Last sync: ${github.last_synced_at ? new Date(github.last_synced_at).toLocaleString() : "not synced yet"}` : github.configured ? "App configuration detected" : "App configuration missing"}</span></div></div>
+      <div className="integration-notice"><span className="notice-icon"><PlugZap size={16} /></span><div><b>{github.connected ? "GitHub is connected" : "GitHub is disconnected"}</b><p>{github.sync_error || github.message || (github.connected ? "Repository access is ready." : "Connect an authorized GitHub App account to begin.")}</p><span className="integration-config">{github.connected ? `Last sync: ${github.last_synced_at ? new Date(github.last_synced_at).toLocaleString() : "not synced yet"}` : github.configured ? "App configuration detected" : "App configuration missing"} · Webhook events {github.webhook_configured ? "enabled" : "disabled (optional)"}</span></div></div>
       <div className="integration-actions">
         {!github.connected ? <Button disabled={!github.configured || connectMutation.isPending} onClick={() => connectMutation.mutate()}><Github size={16} />{connectMutation.isPending ? "Starting…" : "Connect GitHub"}</Button> : <Button disabled={syncMutation.isPending || github.sync_status === "syncing"} onClick={() => syncMutation.mutate()}><RefreshCw size={16} />{syncMutation.isPending || github.sync_status === "syncing" ? "Syncing…" : "Sync repositories"}</Button>}
         {connectMutation.isError && <span role="alert" className="field-error">{connectMutation.error.message}</span>}

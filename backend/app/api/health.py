@@ -20,5 +20,7 @@ def readiness(session: Session = Depends(get_db), settings: Settings = Depends(g
         "status": "ready",
         "database": "connected",
         "authentication": "configured" if settings.supabase_url else "disabled",
-        "github": "configured" if settings.github_app_id and settings.github_app_private_key_path else "disconnected",
+        "github": "configured" if settings.github_configured else "disabled",
+        "github_webhook": "configured" if settings.github_webhook_configured else "disabled",
+        "gemini": "configured" if settings.gemini_configured else "disabled",
     }

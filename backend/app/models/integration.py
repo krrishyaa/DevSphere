@@ -6,6 +6,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     String,
     Text,
@@ -48,6 +49,12 @@ class Integration(Base):
 class Repository(Base):
     __tablename__ = "repositories"
     __table_args__ = (
+        ForeignKeyConstraint(
+            ["user_id", "integration_id"],
+            ["integrations.user_id", "integrations.id"],
+            ondelete="CASCADE",
+            name="fk_repositories_owner_integration",
+        ),
         Index("ix_repositories_integration_provider_id", "integration_id", "provider_repository_id", unique=True),
         Index("ix_repositories_user_id_full_name", "user_id", "full_name"),
         Index("ix_repositories_user_id_id", "user_id", "id", unique=True),
@@ -87,6 +94,18 @@ class GitHubOAuthState(Base):
 class ProjectRepository(Base):
     __tablename__ = "project_repositories"
     __table_args__ = (
+        ForeignKeyConstraint(
+            ["user_id", "project_id"],
+            ["projects.user_id", "projects.id"],
+            ondelete="CASCADE",
+            name="fk_project_repositories_owner_project",
+        ),
+        ForeignKeyConstraint(
+            ["user_id", "repository_id"],
+            ["repositories.user_id", "repositories.id"],
+            ondelete="CASCADE",
+            name="fk_project_repositories_owner_repository",
+        ),
         Index("ix_project_repositories_owner_project", "user_id", "project_id"),
         Index("ix_project_repositories_owner_repository", "user_id", "repository_id"),
         UniqueConstraint("user_id", "project_id", "repository_id", name="uq_project_repository_owner_link"),
@@ -97,3 +116,15 @@ class ProjectRepository(Base):
     project_id: Mapped[UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
     repository_id: Mapped[UUID] = mapped_column(ForeignKey("repositories.id", ondelete="CASCADE"), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class GitHubWebhookDelivery(Base):
+    __tablename__ = "github_webhook_deliveries"
+    __table_args__ = (UniqueConstraint("payload_sha256", name="uq_github_webhook_payload_sha256"),)
+
+    delivery_id: Mapped[str] = mapped_column(String(100), primary_key=True)
+    payload_sha256: Mapped[str] = mapped_column(String(64))
+    event_type: Mapped[str] = mapped_column(String(40))
+    action: Mapped[str | None] = mapped_column(String(40))
+    repository_provider_id: Mapped[str | None] = mapped_column(String(128), index=True)
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)

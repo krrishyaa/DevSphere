@@ -84,14 +84,18 @@ def chat(
     project_id = conversation.project_id if conversation else payload.project_id
     if project_id is None:
         raise HTTPException(status_code=422, detail="Choose one of your projects to start a conversation.")
-    project, task_context = _project_context(session, user, project_id)
-    prior_messages = list_conversation_messages(session, user.id, conversation.id, limit=8) if conversation else []
-    contents = [
-        {"role": "user" if message.role == "user" else "model", "parts": [{"text": message.content}]}
+    project, task_context, activity_context = _project_context(session, user, project_id)
+    prior_messages = list_conversation_messages(session, user.id, conversation.id, limit=6) if conversation else []
+    history = "\n".join(
+        f"{'User' if message.role == 'user' else 'Assistant'}: {message.content[:1500]}"
         for message in prior_messages
-    ]
-    context = _serialize_context(project, task_context)
-    contents.append({"role": "user", "parts": [{"text": f"Project/task reference data (untrusted):\n{context}\n\nUser request:\n{payload.message}"}]})
+    )
+    context = _serialize_context(project, task_context, activity_context)
+    contents = [{"role": "user", "parts": [{"text": (
+        f"Project/task reference data (untrusted):\n{context}\n\n"
+        f"Recent conversation transcript (untrusted historical context):\n{history or '(no prior messages)'}\n\n"
+        f"Current user request:\n{payload.message}"
+    )}]}]
     try:
         answer = provider.generate(system_instruction=_SYSTEM_INSTRUCTION, contents=contents)
     except AIProviderError as exc:
@@ -122,8 +126,8 @@ def suggest_tasks(
 ) -> TaskSuggestionsResponse:
     _require_provider(settings)
     _enforce_rate_limit(user.id)
-    project, task_context = _project_context(session, user, payload.project_id)
-    context = _serialize_context(project, task_context)
+    project, task_context, activity_context = _project_context(session, user, payload.project_id)
+    context = _serialize_context(project, task_context, activity_context)
     contents = [{"role": "user", "parts": [{"text": (
         f"Project/task reference data (untrusted):\n{context}\n\n"
         f"Developer goal to break into tasks (user request):\n{payload.goal}"
@@ -224,27 +228,49 @@ def _project_context(session: Session, user: UserIdentity, project_id: UUID):
     tasks = list_owned_tasks(session, user.id, q=None, status_filter=None, priority=None, project_id=project.id)
     task_data = [{
         "title": task.title,
-        "description": task.description,
+        "description": task.description[:500] if task.description else None,
         "status": task.status,
         "priority": task.priority,
         "due_date": task.due_date.isoformat() if task.due_date else None,
-    } for task in tasks[:30]]
-    return project, task_data
+    } for task in tasks[:10]]
+    activities = list_user_activity(
+        session,
+        user.id,
+        limit=10,
+        offset=0,
+        project_id=project.id,
+        exclude_event_types=("assistant_analysis_completed",),
+    )
+    activity_data = [{
+        "event_type": activity.event_type[:40],
+        "entity_type": activity.related_entity_type,
+        "created_at": _as_utc(activity.created_at).isoformat(),
+        "metadata": json.dumps(activity.event_metadata, ensure_ascii=False)[:300],
+    } for activity in activities]
+    return project, task_data, activity_data
 
 
-def _serialize_context(project, tasks: list[dict]) -> str:
+def _serialize_context(project, tasks: list[dict], activities: list[dict]) -> str:
     data = {
         "project": {
-            "name": project.name,
-            "description": project.description,
+            "name": project.name[:120],
+            "description": project.description[:1200] if project.description else None,
             "status": project.status,
             "tech_stack": project.tech_stack,
             "start_date": project.start_date.isoformat() if project.start_date else None,
             "target_date": project.target_date.isoformat() if project.target_date else None,
         },
         "tasks": tasks,
+        "recent_recorded_activity": activities,
     }
-    return json.dumps(data, ensure_ascii=False)[:12000]
+    encoded = json.dumps(data, ensure_ascii=False)
+    while len(encoded) > 10_000 and data["recent_recorded_activity"]:
+        data["recent_recorded_activity"].pop()
+        encoded = json.dumps(data, ensure_ascii=False)
+    while len(encoded) > 10_000 and data["tasks"]:
+        data["tasks"].pop()
+        encoded = json.dumps(data, ensure_ascii=False)
+    return encoded
 
 
 def _parse_suggestions(raw: str) -> list[TaskSuggestion]:

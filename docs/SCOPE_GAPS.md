@@ -1,14 +1,16 @@
 # Scope gaps and operational assumptions
 
-| Gap | Current behavior | Follow-up needed |
+| Gap | Current behavior | Follow-up |
 | --- | --- | --- |
-| PostgreSQL credentials/database name are not configured in this workspace | Runtime still requires a real PostgreSQL `DATABASE_URL`; isolated SQLite is used for tests and migration checks | Configure the owner's intended PostgreSQL URL, then run `alembic upgrade head` and verify readiness against it |
-| Supabase project credentials are unavailable | Browser auth and JWT verification are implemented; auth setup state remains explicit | Set real `SUPABASE_URL`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_ANON_KEY`; verify email and JWT flows |
-| GitHub App credentials and installation consent are unavailable | OAuth, encrypted token storage, sync, repository detail APIs, and explicit test adapter are implemented; no live account is represented | Set the GitHub App ID/secret/callback and Fernet key, install it with read-only permissions, and verify real sync |
-| Gemini API key is unavailable | Assistant/provider code, persisted conversations, proposal flow, weekly-insight endpoint, and isolated mock tests are implemented; UI reports Gemini as unconfigured | Set `GEMINI_API_KEY` (and optional `GEMINI_MODEL`) and verify provider generation with a real account |
-| Historical project/task activity predates DevSphere event recording | Analytics shows actual current states and recorded activity trends; older trend periods are not backfilled | No backfill is planned unless the product later requires imported history |
-| Reminder scheduling | Due-task and milestone reminders are generated and deduplicated when the notification feed is read; the shell polls while open | A background scheduler is a future deployment choice if reminders must arrive while users are away |
-| AI request throttling uses process memory | Six provider calls per user per minute per backend process | Add a shared limiter before running multiple workers if global enforcement is required |
-| GitHub webhook updates | Integration supports manual sync and conditional reads; no webhook endpoint is configured | Deferred until event-driven sync is needed; no signature verification is applicable without a webhook |
+| PostgreSQL infrastructure is not configured in this workspace | PostgreSQL is the supported application database; local backend tests and migration cycle use SQLite. | Configure the owner's TLS PostgreSQL URL; take a backup, run migrations and verify readiness in staging. |
+| Supabase project credentials are unavailable | Supabase email auth/JWT verification are implemented; the frontend displays setup state when values are absent. | Set `SUPABASE_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`; verify email and token flows. |
+| GitHub App credentials/consent are unavailable | OAuth, encrypted token storage, read-only sync/details, project links and HMAC webhook handling are implemented with test adapters. | Set OAuth variables and generated Fernet key; install a read-only App; verify live sync, webhook events and revoked access. |
+| Gemini API key/model access is unavailable | Replaceable backend adapter, project context, bounded transcript, task proposal flow and insight endpoint are implemented and mock-tested. | Set `GEMINI_API_KEY`; verify the configured model against a real project and account. |
+| Historical project/task events predate DevSphere activity | Analytics reports current saved states and real recorded events; no prior event backfill exists. | No backfill is planned unless the product later requires imported history. |
+| Reminder delivery while the user is away | Reminders are generated when the in-app notification feed is fetched and deduplicated. | Add a scheduler only if background reminders become a product requirement. |
+| AI rate limiting is process-local | The current limit is six provider calls per user per minute per API process. | Use a shared limiter before relying on the limit across multiple workers/replicas. |
+| Webhook delivery history has no scheduled retention | Delivery ID/payload digest metadata is stored for idempotency; raw bodies are not stored. | Define and implement an operational retention policy before sustained high-volume webhook use. |
+| Authenticated browser acceptance is unverified | Browser E2E coverage is limited to unconfigured-auth state and a phone-sized setup layout. | Add configured staging credentials through secure test secrets and run authenticated Playwright flows. |
+| Deployment is not performed | Render/Vercel deployment configuration and operator steps exist; no infrastructure is configured here. | Stage with real HTTPS origins and database, verify migration/backup and run smoke checks. |
 
-No provider credentials or external service responses are fabricated. The pending live checks do not block local feature development or the isolated test adapters.
+Team collaboration remains outside the original individual-user scope. No provider success, external credential or deployed state is fabricated.

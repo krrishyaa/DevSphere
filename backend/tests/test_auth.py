@@ -7,6 +7,7 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
+from pydantic import SecretStr, ValidationError
 
 from app.core import auth, config
 from app.core.config import Settings
@@ -61,6 +62,49 @@ def test_missing_database_url_stops_backend_with_setup_guidance(monkeypatch):
         config.get_settings()
     assert "DATABASE_URL" in str(result.value)
     assert "backend/.env.example" in str(result.value)
+
+
+def test_production_configuration_rejects_wildcard_and_insecure_origins():
+    common = {
+        "app_env": "production",
+        "database_url": "postgresql+psycopg://app:secret@db.example.test:5432/devsphere?sslmode=require",
+        "supabase_url": "https://workspace.supabase.co",
+        "cors_origins": "https://devsphere.example.test",
+        "frontend_app_url": "https://devsphere.example.test",
+    }
+    settings = Settings(**common)
+    assert settings.allowed_origins == ["https://devsphere.example.test"]
+    with pytest.raises(ValidationError, match="wildcard origins are not allowed"):
+        Settings(**{**common, "cors_origins": "*"})
+    with pytest.raises(ValidationError, match="must use HTTPS in production"):
+        Settings(**{**common, "cors_origins": "http://devsphere.example.test"})
+    with pytest.raises(ValidationError, match="CORS_ORIGINS entries must be origins"):
+        Settings(**{**common, "cors_origins": "https://user:pass@devsphere.example.test"})
+    with pytest.raises(ValidationError, match="SUPABASE_URL must use HTTPS"):
+        Settings(**{**common, "supabase_url": "http://workspace.supabase.co"})
+    with pytest.raises(ValidationError, match="SUPABASE_URL is required in production"):
+        Settings(**{**common, "supabase_url": "https://user:pass@workspace.supabase.co"})
+
+
+def test_production_missing_auth_configuration_names_exact_variable(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://app:secret@db.example.test:5432/devsphere?sslmode=require")
+    monkeypatch.delenv("SUPABASE_URL", raising=False)
+    monkeypatch.setenv("CORS_ORIGINS", "https://devsphere.example.test")
+    monkeypatch.setenv("FRONTEND_APP_URL", "https://devsphere.example.test")
+    config.get_settings.cache_clear()
+    with pytest.raises(RuntimeError, match="SUPABASE_URL"):
+        config.get_settings()
+    config.get_settings.cache_clear()
+
+
+def test_github_webhook_is_separately_optional():
+    settings = Settings(
+        app_env="test",
+        database_url="sqlite+pysqlite:///:memory:",
+        github_webhook_secret=SecretStr("test-only-secret"),
+    )
+    assert settings.github_webhook_configured is True
 
 
 def test_github_adapters_are_explicit_and_never_fake_a_connection():

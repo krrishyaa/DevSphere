@@ -1,21 +1,38 @@
 # DevSphere
 
-DevSphere is a developer command center for privately managing projects, tasks, activity, analytics, notifications, and optional developer integrations.
+DevSphere is a private developer command center for an individual developer. It brings projects, tasks, recorded activity, analytics, notifications and optional developer integrations into one owner-scoped workspace. It does not invent sample activity or productivity scores.
+
+## Features
+
+- Supabase email authentication and protected API access.
+- Project and task management, search, filters, archive/restore and activity timelines.
+- Dashboard and analytics based on saved records and recorded events.
+- Optional GitHub App connection for read-only repository, branch, commit, pull-request and issue information. Signed webhooks can invalidate cached data and record bounded repository events for linked projects.
+- Optional Gemini assistant for project questions, validated task proposals and weekly insights. AI proposals never mutate records until the user explicitly confirms a separate action.
+- Owner-scoped project, task, activity and analytics exports plus factual progress reports.
+- Persistent in-app notifications, theme and notification preferences.
+
+Collaboration and team workspaces are intentionally outside the individual product scope. Notifications are in-app only; no mail provider or scheduler is configured.
 
 ## Stack
 
-- React, TypeScript, Vite, Tailwind CSS, React Router, TanStack Query, React Hook Form, Zod
-- FastAPI, Pydantic, SQLAlchemy, Alembic
-- PostgreSQL for the application; Supabase Auth for identity
-- Pytest, Vitest, React Testing Library, Playwright
+- Frontend: React, TypeScript, Vite, Tailwind CSS, React Router, TanStack Query, React Hook Form and Zod.
+- Backend: Python 3.12+, FastAPI, Pydantic and SQLAlchemy 2.
+- Data and identity: PostgreSQL, Alembic and Supabase Auth.
+- Quality: Pytest, Ruff, Vitest, React Testing Library and Playwright.
+
+## Architecture
+
+The browser uses Supabase Auth with public URL/anon-key settings and a typed API client. FastAPI verifies Supabase access tokens and derives ownership from the verified subject. API routes delegate to services and repositories, which use SQLAlchemy and PostgreSQL. GitHub and Gemini are optional, replaceable backend adapters. Provider secrets and GitHub tokens remain server-side; installation tokens are encrypted before persistence. See [architecture](docs/ARCHITECTURE.md).
 
 ## Local setup
 
 Requirements: Node.js 20.19+ or 22.12+, Python 3.12+, and PostgreSQL 15+.
 
-1. Copy `backend/.env.example` to `backend/.env`, set a real `DATABASE_URL`, and set `SUPABASE_URL`.
-2. Copy `frontend/.env.example` to `frontend/.env.local`, set the matching Supabase URL and public anon key. Do not put service-role keys in the frontend. In Supabase Auth settings, enable email confirmations and add `http://localhost:5173/login` to the allowed redirect URLs.
-3. Start backend and frontend:
+1. Copy `backend/.env.example` to `backend/.env`; set a real local PostgreSQL `DATABASE_URL` and Supabase `SUPABASE_URL`.
+2. Copy `frontend/.env.example` to `frontend/.env.local`; set the matching Supabase URL and public anon key. Never place a service-role key in frontend variables.
+3. In Supabase Auth settings, enable email confirmations and allow `http://localhost:5173/login` as a redirect URL.
+4. Install, migrate and start the backend:
 
 ```powershell
 cd backend
@@ -26,7 +43,7 @@ alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
-In another terminal:
+5. In another terminal, start the frontend:
 
 ```powershell
 cd frontend
@@ -34,58 +51,52 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`; API docs are at `http://localhost:8000/docs`.
+Open `http://localhost:5173`. API docs are at `http://localhost:8000/docs` in development. The backend requires `DATABASE_URL`; missing Supabase configuration disables protected sign-in/API use with setup guidance. Missing GitHub or Gemini configuration disables only that integration.
 
-## Tests
-
-```powershell
-cd backend
-python -m pytest
-cd ..\frontend
-npm test
-npm run build
-npx playwright install chromium
-npm run test:e2e
-```
-
-Backend tests use an isolated SQLite test database. PostgreSQL remains the supported application database. Supabase sign-in and GitHub repository access require real provider configuration; missing configuration is surfaced in the UI and health details.
+Full variable descriptions and setup steps are in [Setup](docs/SETUP.md). The root and backend env templates are placeholders; `frontend/.env.example` contains public client settings only.
 
 ## Optional integrations
 
-Core project and task work does not require GitHub or Gemini configuration. Unconfigured providers remain explicitly disabled.
-
-### GitHub App
-
-Create a GitHub App with read-only repository metadata, contents, pull request, and issues permissions. Set `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, and `GITHUB_APP_CALLBACK_URL` in `backend/.env`. The callback must exactly match `http://localhost:8000/api/v1/integrations/github/callback` for local development. Generate a dedicated encryption key and set `GITHUB_TOKEN_ENCRYPTION_KEY`:
+GitHub OAuth and webhook configuration is documented in [Setup](docs/SETUP.md). The GitHub integration is read-only; webhook events do not trigger repository writes or automatic sync. Generate a Fernet key for token encryption with:
 
 ```powershell
 python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 ```
 
-Install the App on the account and repositories you want to access. GitHub tokens stay encrypted in the backend database and are never sent to the browser. The workspace supports manual sync and read-only browsing; webhooks and write operations are not implemented.
+Set `GEMINI_API_KEY` only in the backend environment to enable the assistant. `GEMINI_MODEL` is configurable and defaults to `gemini-3.8-flash`. Gemini access is disabled when no API key is configured. The provider's currently supported model names and API behavior can change; verify them before changing production configuration.
 
-### Gemini
+## Development and verification
 
-Set `GEMINI_API_KEY` in `backend/.env` to enable the project assistant and weekly project insights. `GEMINI_MODEL` defaults to `gemini-2.5-flash`. The key is sent only from the backend to Google. AI responses and task suggestions are labeled as generated; suggested tasks are not saved until the user selects and adds them.
+```powershell
+# Backend (from backend/)
+python -m pytest -q
+python -m ruff check app tests alembic
 
-Notifications are in-app only. Deadline and milestone reminders are generated when the notification feed is read; no email is sent and no background scheduler is required.
+# Frontend (from frontend/)
+npm test -- --run
+npm run build
+npx playwright install chromium
+npm run test:e2e
+npm audit --audit-level=moderate
+```
 
-## Project documents
-
-- [Project specification](docs/PROJECT_SPEC.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [API contract](docs/API.md)
-- [Implementation plan](docs/IMPLEMENTATION_PLAN.md)
-- [Progress](docs/PROGRESS.md)
-- [Scope gaps](docs/SCOPE_GAPS.md)
-
-## Configuration
-
-See the root, `backend/.env.example`, and `frontend/.env.example` templates. `DATABASE_URL` is required for backend startup. Supabase configuration is required for browser sign-in and JWT-verified API use. Missing GitHub or Gemini values disable only their respective integrations and the UI shows exact setup instructions. No credentials are committed.
+Offline tests use isolated SQLite and mocked provider adapters. They do not substitute for PostgreSQL, Supabase, GitHub or Gemini live acceptance. See the [final QA report](docs/FINAL_QA_REPORT.md) and [known issues](docs/KNOWN_ISSUES.md) for the exact boundary.
 
 ## Deployment
 
-- Vercel: use `frontend` as the project root and `npm run build` as the build command. Set `VITE_API_BASE_URL` to the deployed API’s `/api/v1` URL, plus the Supabase URL and public anon key. Add the Vercel origin to backend `CORS_ORIGINS` and Supabase Auth redirect URLs.
-- Render: `render.yaml` describes the Python web service. Supply a real PostgreSQL `DATABASE_URL`, `SUPABASE_URL`, and allowed frontend `CORS_ORIGINS` in Render’s environment settings. The manifest does not create or migrate a database automatically; run Alembic with the configured database before serving traffic.
+The repository includes a Render backend manifest and Vercel SPA rewrites/security headers. Configure HTTPS origins, PostgreSQL TLS and Supabase Auth settings, back up the database, and run Alembic as a separate operator step before serving traffic. Deployment is documented in [Deployment](docs/DEPLOYMENT.md); no production deployment has been performed from this workspace.
 
-Never set a Supabase service-role key or GitHub private key in Vercel frontend variables.
+## Project documentation
+
+- [Project specification](docs/PROJECT_SPEC.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [API reference](docs/API_REFERENCE.md)
+- [Local setup](docs/SETUP.md)
+- [Deployment](docs/DEPLOYMENT.md)
+- [Security audit](docs/SECURITY_AUDIT.md)
+- [Final QA report](docs/FINAL_QA_REPORT.md)
+- [Progress](docs/PROGRESS.md)
+- [Known issues](docs/KNOWN_ISSUES.md)
+- [Scope gaps](docs/SCOPE_GAPS.md)
+
+No product screenshots are checked into the repository yet.

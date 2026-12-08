@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PropsWithChildren } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Activity, BarChart3, Bell, Bot, ChevronDown, Code2, Command, FolderKanban, LayoutDashboard, LogOut, Menu, Moon, Search, Settings, Sun, X, ListTodo, PlugZap, CheckCheck } from "lucide-react";
+import { Activity, BarChart3, Bell, Bot, ChevronDown, Code2, Command, FolderKanban, LayoutDashboard, LogOut, Menu, Moon, Search, Settings, Sun, X, ListTodo, PlugZap, CheckCheck, FileBarChart } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "./AuthProvider";
 import { api } from "../lib/api";
@@ -13,13 +13,14 @@ const navItems = [
   { to: "/tasks", label: "Tasks", icon: ListTodo },
   { to: "/activity", label: "Activity", icon: Activity },
   { to: "/notifications", label: "Notifications", icon: Bell },
+  { to: "/reports", label: "Reports & exports", icon: FileBarChart },
   { to: "/analytics", label: "Analytics", icon: BarChart3 },
   { to: "/assistant", label: "Assistant", icon: Bot },
   { to: "/integrations", label: "Integrations", icon: PlugZap },
 ];
 
 const titles: Record<string, string> = {
-  "/": "Overview", "/projects": "My projects", "/tasks": "Tasks", "/activity": "Activity", "/notifications": "Notifications", "/analytics": "Analytics", "/assistant": "Assistant", "/search": "Search", "/integrations": "Integrations", "/settings": "Settings",
+  "/": "Overview", "/projects": "My projects", "/tasks": "Tasks", "/activity": "Activity", "/notifications": "Notifications", "/reports": "Reports & exports", "/analytics": "Analytics", "/assistant": "Assistant", "/search": "Search", "/integrations": "Integrations", "/settings": "Settings",
 };
 
 type NotificationItem = { id: string; title: string; message: string; notification_type: string; entity_type: string | null; entity_id: string | null; read_at: string | null; created_at: string };

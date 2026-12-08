@@ -1,7 +1,17 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, Text, Uuid
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    String,
+    Text,
+    UniqueConstraint,
+    Uuid,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -10,7 +20,10 @@ from app.models.profile import utc_now
 
 class AssistantConversation(Base):
     __tablename__ = "assistant_conversations"
-    __table_args__ = (Index("ix_assistant_conversations_user_updated", "user_id", "updated_at"),)
+    __table_args__ = (
+        UniqueConstraint("user_id", "id", name="uq_assistant_conversations_user_id_id"),
+        Index("ix_assistant_conversations_user_updated", "user_id", "updated_at"),
+    )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
     user_id: Mapped[UUID] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
@@ -23,6 +36,12 @@ class AssistantConversation(Base):
 class AssistantMessage(Base):
     __tablename__ = "assistant_messages"
     __table_args__ = (
+        ForeignKeyConstraint(
+            ["user_id", "conversation_id"],
+            ["assistant_conversations.user_id", "assistant_conversations.id"],
+            ondelete="CASCADE",
+            name="fk_assistant_messages_owner_conversation",
+        ),
         CheckConstraint("role IN ('user', 'assistant')", name="valid_role"),
         Index("ix_assistant_messages_conversation_created", "conversation_id", "created_at"),
     )

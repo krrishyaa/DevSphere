@@ -14,6 +14,7 @@ class IntegrationStatus(BaseModel):
     sync_status: str | None = None
     sync_error: str | None = None
     message: str | None = None
+    webhook_configured: bool | None = None
 
 
 class GitHubConnectResponse(BaseModel):

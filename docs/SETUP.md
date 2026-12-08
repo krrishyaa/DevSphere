@@ -1,0 +1,91 @@
+# Local setup
+
+## Requirements
+
+- Node.js 20.19+ or 22.12+
+- Python 3.12+
+- PostgreSQL 15+
+- A Supabase project for browser sign-in and API token verification
+
+## Configure the backend
+
+Copy `backend/.env.example` to `backend/.env`. Set a real `DATABASE_URL` for PostgreSQL and your Supabase project URL. Do not commit the local file.
+
+| Variable | Required? | Purpose |
+| --- | --- | --- |
+| `APP_ENV` | No; defaults to development | Use `production` to turn on strict HTTPS/TLS/origin checks and production response policy. |
+| `APP_NAME`, `API_V1_PREFIX`, `LOG_LEVEL` | No | Service display name, API prefix and log level. |
+| `DATABASE_URL` | Yes | PostgreSQL connection string using `postgresql+psycopg`; production requires `sslmode=require`, `verify-ca` or `verify-full`. |
+| `SUPABASE_URL` | Required for authentication; required at production startup | Supabase project URL used to validate JWTs. It must use HTTPS in production. |
+| `CORS_ORIGINS` | Yes for browser access | Comma-separated explicit origins, without paths. Production origins must use HTTPS. Wildcards are rejected. |
+| `FRONTEND_APP_URL` | No locally; required as a deployed HTTPS origin in production | Frontend origin used in OAuth redirects and production config validation. |
+| `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `GITHUB_APP_CALLBACK_URL`, `GITHUB_TOKEN_ENCRYPTION_KEY` | Optional, all four needed for GitHub OAuth | GitHub App OAuth plus Fernet encryption for stored tokens. Set the encryption key before connecting a user. |
+| `GITHUB_WEBHOOK_SECRET` | Optional | Enables signed GitHub webhook receipt. In production use at least 32 random characters and configure the same value in the GitHub App webhook settings. |
+| `GEMINI_API_KEY` | Optional | Enables assistant generation through the backend only. |
+| `GEMINI_MODEL` | Optional | Gemini model identifier. Defaults to `gemini-3.8-flash`; confirm current Google support before changing it. |
+
+Missing or invalid required backend configuration prevents startup and reports the affected environment variable. Missing optional integration values disable that adapter and are shown in readiness/integration status.
+
+## Configure the frontend
+
+Copy `frontend/.env.example` to `frontend/.env.local`:
+
+| Variable | Purpose |
+| --- | --- |
+| `VITE_API_BASE_URL` | API base URL including `/api/v1`. |
+| `VITE_SUPABASE_URL` | Public Supabase project URL for sign-in. |
+| `VITE_SUPABASE_ANON_KEY` | Public Supabase anon/publishable key. This is not a service-role credential. |
+
+Allow `http://localhost:5173/login` in Supabase Auth redirect settings. Use the same Supabase URL in the frontend and backend. Never set a service-role key, database URL, Gemini key, GitHub app secret, webhook secret or Fernet key in `VITE_*` variables.
+
+## Start the application
+
+```powershell
+cd backend
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e ".[dev]"
+alembic upgrade head
+uvicorn app.main:app --reload
+```
+
+In a second terminal:
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173`. Development OpenAPI docs are at `http://localhost:8000/docs`. `/health/live` checks process liveness; `/health/ready` opens the configured database and reports auth/GitHub/webhook/Gemini configuration status.
+
+## Optional GitHub App
+
+Create a GitHub App with read-only repository metadata, contents, pull request and issues permissions. Set the callback URL to `http://localhost:8000/api/v1/integrations/github/callback` for local use, and set the same callback in `GITHUB_APP_CALLBACK_URL`. Generate the encryption key using the cryptography package:
+
+```powershell
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
+For webhooks, set `GITHUB_WEBHOOK_SECRET` in the backend and configure the same secret in the GitHub App. Subscribe only to the events needed by the app: push, issues, pull requests, repository, and installation. The public endpoint is `/api/v1/integrations/github/webhook`. GitHub signatures are checked before parsing/processing; body size is capped at 1 MB. Events can invalidate cached repository details, record safe activity for linked projects and reflect installation revocation. They do not write to GitHub or automatically synchronize all repositories.
+
+## Optional Gemini
+
+Set `GEMINI_API_KEY` in the backend environment. The key is sent only from the API to Google's Gemini API. The assistant bounds project/task/activity context, conversation history, output tokens and request rate, validates proposed tasks, and does not apply a proposal itself. Provider calls are not live-tested until a real key is configured. `GEMINI_MODEL` can be changed without a code edit.
+
+## Test commands
+
+```powershell
+# From backend/
+python -m pytest -q
+python -m ruff check app tests alembic
+
+# From frontend/
+npm test -- --run
+npm run build
+npx playwright install chromium
+npm run test:e2e
+npm audit --audit-level=moderate
+```
+
+Backend tests inject SQLite and mocked auth/providers. PostgreSQL-specific behavior and real external accounts must be checked separately before production use.

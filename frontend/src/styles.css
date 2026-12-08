@@ -728,10 +728,32 @@ button { cursor: pointer; }
 .insight-facts strong { padding: 4px 8px; border-radius: 7px; background: color-mix(in srgb, hsl(var(--primary)) 12%, transparent); color: hsl(var(--primary)); font-size: 9px; }
 .insight-analysis { padding-top: 12px; border-top: 1px solid hsl(var(--border)); font-size: 10px; line-height: 1.7; white-space: pre-wrap; }
 
+.reports-page { max-width: 1060px; }
+.reports-grid { display: grid; grid-template-columns: minmax(0,1.25fr) minmax(250px,.75fr); gap: 16px; align-items: start; }
+.report-picker-card, .report-info-card { padding: 20px; }
+.report-card-heading { display: flex; align-items: flex-start; gap: 11px; margin-bottom: 19px; }
+.report-card-heading h2 { margin: 1px 0 4px; font-family: Manrope, sans-serif; font-size: 13px; font-weight: 650; }
+.report-card-heading p { margin: 0; color: hsl(var(--muted)); font-size: 9px; line-height: 1.5; }
+.report-form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+.report-selected-description { display: flex; align-items: flex-start; gap: 8px; margin-top: 16px; color: hsl(var(--muted)); font-size: 9px; line-height: 1.5; }
+.report-selected-description svg { flex: none; color: hsl(var(--primary)); }
+.report-action-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 17px; }
+.report-page-limit { color: hsl(var(--muted)); font-size: 8px; }
+.report-feedback { margin-top: 13px; color: #79d3a5; font-size: 10px; }
+.report-feedback-error { color: #f18b8b; }
+.report-format-list { display: grid; gap: 16px; margin: 0; padding: 2px 0 0; list-style: none; }
+.report-format-list li { display: flex; align-items: flex-start; gap: 10px; color: hsl(var(--primary)); }
+.report-format-list li svg { flex: none; margin-top: 1px; }
+.report-format-list li span { display: grid; gap: 4px; color: hsl(var(--foreground)); }
+.report-format-list b { font-size: 10px; font-weight: 600; }
+.report-format-list small { color: hsl(var(--muted)); font-size: 9px; line-height: 1.45; }
+.report-privacy-note { margin: 18px 0 0; padding-top: 13px; border-top: 1px solid hsl(var(--border)); color: hsl(var(--muted)); font-size: 9px; line-height: 1.55; }
+
 @media (max-width: 850px) {
   .analytics-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .analytics-grid { grid-template-columns: 1fr; }
   .assistant-grid { grid-template-columns: 1fr; }
+  .reports-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 700px) {
   .notification-popover { position: fixed; top: 58px; right: 10px; }
@@ -748,4 +770,6 @@ button { cursor: pointer; }
   .task-presets { flex-wrap: wrap; }
   .notification-history-item { gap: 8px; padding: 12px 10px; }
   .notification-history-actions button { width: 30px; overflow: hidden; padding: 0; font-size: 0; }
+  .report-form-grid { grid-template-columns: 1fr; }
+  .report-action-row { align-items: flex-start; flex-direction: column; }
 }
