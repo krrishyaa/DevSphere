@@ -22,7 +22,7 @@ Copy `backend/.env.example` to `backend/.env`. Set a real `DATABASE_URL` for Pos
 | `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `GITHUB_APP_CALLBACK_URL`, `GITHUB_TOKEN_ENCRYPTION_KEY` | Optional, all four needed for GitHub OAuth | GitHub App OAuth plus Fernet encryption for stored tokens. Set the encryption key before connecting a user. |
 | `GITHUB_WEBHOOK_SECRET` | Optional | Enables signed GitHub webhook receipt. In production use at least 32 random characters and configure the same value in the GitHub App webhook settings. |
 | `GEMINI_API_KEY` | Optional | Enables assistant generation through the backend only. |
-| `GEMINI_MODEL` | Optional | Gemini model identifier. Defaults to `gemini-3.8-flash`; confirm current Google support before changing it. |
+| `GEMINI_MODEL` | Optional | Gemini model identifier. Defaults to `gemini-2.5-flash`, verified with a minimal live generation request through the DevSphere adapter on 2026-12-08. |
 
 Missing or invalid required backend configuration prevents startup and reports the affected environment variable. Missing optional integration values disable that adapter and are shown in readiness/integration status.
 
@@ -75,7 +75,7 @@ For webhooks, set `GITHUB_WEBHOOK_SECRET` in the backend and configure the same 
 
 ## Optional Gemini
 
-Set `GEMINI_API_KEY` in the backend environment. The key is sent only from the API to Google's Gemini API. The assistant bounds project/task/activity context, conversation history, output tokens and request rate, validates proposed tasks, and does not apply a proposal itself. Gemini 3 requests use low thinking and a 75-second timeout to allow for temporary provider load. `GEMINI_MODEL` can be changed without a code edit.
+Set `GEMINI_API_KEY` in the backend environment. The key is sent only from the API to Google's Gemini API. The assistant bounds project/task/activity context, conversation history, output tokens and request rate, validates proposed tasks, and does not apply a proposal itself. Requests use low thinking, a 75-second timeout and one retry for transient server errors. A minimal live generation was verified with `gemini-2.5-flash` on 2026-12-08. `GEMINI_MODEL` can be changed without a code edit.
 
 ## Test commands
 

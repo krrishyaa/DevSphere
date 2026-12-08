@@ -2,11 +2,11 @@
 
 ## Pending external verification
 
-- The Supabase project is active and the app schema is migrated with RLS enabled on every app table. The local FastAPI process still needs the session-pooler URL and database password in ignored `backend/.env` before readiness and SQLAlchemy runtime behavior can be verified.
+- Local Supabase PostgreSQL connectivity is verified: `SELECT 1` succeeds, Alembic reports `d81385bb5421`, and FastAPI `/health/ready` returns HTTP 200. Verify the deployed app role, TLS, migrations and RLS behavior in staging.
 - Supabase Auth health is live-verified; signup, email confirmation, login, refresh and JWT validation still need a test account and configured redirect.
 - GitHub App OAuth, live repository synchronization, API rate limits and installation revocation were tested through isolated adapters only. Configure a real read-only App before using the feature.
 - GitHub webhook processing is implemented and tested with signed fixture requests; a live GitHub webhook has not been delivered. Webhook activity updates linked project timelines and cache state; full repository synchronization remains manual.
-- Gemini model-list access is live-verified, but GenerateContent timed out after 75 seconds on both the default model and the documented latest alias. The adapter uses low thinking and a longer timeout; do not rely on the assistant until a generation completes. Google currently recommends the Interactions API for new work; this adapter still uses GenerateContent.
+- Gemini model-list access and a minimal GenerateContent request through the DevSphere adapter are live-verified with `gemini-2.5-flash`. `gemini-3.8-flash` returned HTTP 503 during the check. Verify Q&A and task proposals against a real project; the adapter currently uses GenerateContent.
 - No production hosting project, domain, database backup or monitoring service is provisioned. Deployment manifests are not a completed deployment.
 
 ## Product/architecture limits

@@ -27,7 +27,7 @@ Optional provider configuration:
 
 - GitHub OAuth requires `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, HTTPS `GITHUB_APP_CALLBACK_URL`, and a generated `GITHUB_TOKEN_ENCRYPTION_KEY`. Use read-only GitHub App permissions.
 - Webhooks require `GITHUB_WEBHOOK_SECRET` with at least 32 random characters in production, set in both the backend secret store and the GitHub App webhook settings.
-- Gemini requires `GEMINI_API_KEY`; `GEMINI_MODEL` is configurable and defaults to `gemini-3.8-flash`.
+- Gemini requires `GEMINI_API_KEY`; `GEMINI_MODEL` is configurable and defaults to `gemini-2.5-flash`, which passed a local minimal generation check on 2026-12-08.
 
 The app service fails startup for missing/invalid required production settings and includes the exact environment-variable names in the error. Optional integrations remain disabled if their secrets are absent.
 

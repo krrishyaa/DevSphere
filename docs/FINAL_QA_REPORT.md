@@ -4,7 +4,7 @@ Date: 2026-12-08
 
 ## Status
 
-Milestone 3 implementation and local verification are complete after the test run below. Supabase Auth health, schema migrations and database advisors were checked live. The local FastAPI process still lacks a database connection string/password, no account flow has been completed, Gemini generation timed out, GitHub is unconfigured, and no production deployment was performed.
+Milestone 3 implementation and local integration checks are complete. Supabase Auth health, schema migrations and database advisors were checked live; PostgreSQL connectivity and FastAPI readiness now pass locally. A minimal Gemini generation succeeded through the DevSphere adapter. Account-level auth flows and live GitHub remain unverified; no production deployment was performed.
 
 ## Implemented and offline-verified
 
@@ -26,20 +26,24 @@ Milestone 3 implementation and local verification are complete after the test ru
 ## Integration status
 
 - Supabase Auth: project URL and publishable key are configured locally; Auth health returned HTTP 200. Signup, confirmation, login and JWT flow still need a test account.
-- PostgreSQL: the connected Supabase project is active; Alembic schema revisions are applied, all app tables have RLS enabled, and current Supabase security/performance/health advisors show no findings. The local backend still needs `DATABASE_URL` before it can start against this database.
+- PostgreSQL: the connected Supabase project is active; Alembic schema revisions are applied, all app tables have RLS enabled, and current Supabase security/performance/health advisors show no findings. Local `SELECT 1` succeeds, Alembic reports `d81385bb5421`, and `/health/ready` returns HTTP 200.
 - GitHub App: OAuth/read-only sync and signed webhook handling implemented; live authorization and webhook delivery remain unverified.
-- Gemini: key is accepted for model discovery, but live generation timed out after 75 seconds on both the configured model and the provider's latest alias.
+- Gemini: model listing succeeds. The configured `gemini-3.8-flash` returned HTTP 503 during the live check; `gemini-2.5-flash` returned a response through the DevSphere adapter and is the verified default.
 - Notifications: in-app only; no email provider or scheduler.
 - Team collaboration: intentionally out of scope per the product specification.
 
 ## Test/build results
 
-Record the final command outputs here after running the exact checks for this commit:
+Checks run for this local integration update:
 
 | Check | Result |
 | --- | --- |
 | Backend `python -m pytest -q` | 43 passed; one upstream Starlette/httpx test-client deprecation warning. |
 | Backend `python -m ruff check app tests alembic` | Passed. |
+| Alembic `current` against Supabase | `d81385bb5421`. |
+| FastAPI `/health/ready` against Supabase | HTTP 200; database connected, auth configured, Gemini configured. |
+| Supabase Auth health | HTTP 200. |
+| Gemini minimal generation through DevSphere adapter | Passed with `gemini-2.5-flash`. |
 | SQLite migration upgrade/check/downgrade/upgrade | Passed; no metadata drift before/after round trip. |
 | Frontend `npm test -- --run` | 17 passed across 7 files. |
 | Frontend `npm run build` | Passed. |
@@ -50,7 +54,7 @@ Record the final command outputs here after running the exact checks for this co
 
 ## Deployment and manual setup remaining
 
-No deployment was performed. For local use, the owner must add the session-pooler URL and database password to ignored `backend/.env`, then finish a test-account auth flow. Follow [Setup](SETUP.md). Production work remains separate and deferred.
+No deployment was performed. Local database and provider configuration are complete; finish a test-account auth flow and staging acceptance before any production release. Follow [Setup](SETUP.md). Deployment remains deferred.
 
 ## Known issues
 

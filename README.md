@@ -63,7 +63,7 @@ GitHub OAuth and webhook configuration is documented in [Setup](docs/SETUP.md). 
 python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 ```
 
-Set `GEMINI_API_KEY` only in the backend environment to enable the assistant. `GEMINI_MODEL` is configurable and defaults to `gemini-3.8-flash`. Gemini access is disabled when no API key is configured. The provider's currently supported model names and API behavior can change; verify them before changing production configuration.
+Set `GEMINI_API_KEY` only in the backend environment to enable the assistant. `GEMINI_MODEL` is configurable and defaults to `gemini-2.5-flash`, which passed a live minimal generation check through the DevSphere adapter on 2026-12-08. Gemini access is disabled when no API key is configured. Recheck provider model support before production changes.
 
 ## Development and verification
 

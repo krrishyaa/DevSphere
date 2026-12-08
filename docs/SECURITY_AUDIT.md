@@ -32,7 +32,7 @@ This review covers the current application source, production settings validator
 
 ## Residual risks and limits
 
-- No live PostgreSQL/Supabase/GitHub/Gemini environment or third-party penetration test was available. Database TLS, RLS behavior under the actual deployment role, real JWT lifecycle, OAuth revocation, webhook configuration and provider error paths still need staging verification.
+- Local live checks now cover PostgreSQL TLS connectivity/readiness, Supabase Auth health and minimal Gemini generation. Staging verification is still needed for the deployed database role/RLS behavior, full JWT lifecycle, GitHub OAuth/webhooks, provider error paths and backup/restore. No third-party penetration test was performed.
 - AI throttling is per backend process in memory. Multiple workers or replicas do not share the six-requests-per-minute allowance; use a shared rate-limit store before relying on a global limit.
 - GitHub webhook delivery records do not yet have a scheduled retention/cleanup job. Plan retention and operational cleanup before sustained high-volume production use.
 - The webhook endpoint is publicly reachable by design and depends on correct secret provisioning, TLS at the host and GitHub HMAC verification. Do not expose the secret in logs or frontend configuration.

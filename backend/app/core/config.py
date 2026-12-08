@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     github_token_encryption_key: SecretStr | None = None
     github_webhook_secret: SecretStr | None = None
     gemini_api_key: SecretStr | None = None
-    gemini_model: str = "gemini-3.8-flash"
+    gemini_model: str = "gemini-2.5-flash"
     frontend_app_url: str = "http://localhost:5173"
 
     @field_validator("database_url", mode="before")
