@@ -4,7 +4,7 @@
 
 ```text
 React + TypeScript + Vite browser app
-  ├─ Supabase Auth client (public project URL + anon key)
+  ├─ Supabase Auth client (public project URL + publishable key)
   └─ Typed API client / TanStack Query
        └─ FastAPI routers
             └─ Domain services

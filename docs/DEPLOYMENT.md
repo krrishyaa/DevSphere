@@ -21,7 +21,7 @@ Configure real values in the hosting environment. Do not place secret values in 
 | `CORS_ORIGINS` | Exact HTTPS frontend origin(s), comma-separated; no `*`, path, query or fragment. |
 | `FRONTEND_APP_URL` | Deployed HTTPS frontend origin with no path. |
 | `VITE_API_BASE_URL` | Public API URL ending in `/api/v1`. |
-| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Public Supabase client settings; configure only in the Vercel frontend. |
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` | Public Supabase client settings; configure only in the Vercel frontend. |
 
 Optional provider configuration:
 

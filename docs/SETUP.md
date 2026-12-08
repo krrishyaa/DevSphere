@@ -34,9 +34,13 @@ Copy `frontend/.env.example` to `frontend/.env.local`:
 | --- | --- |
 | `VITE_API_BASE_URL` | API base URL including `/api/v1`. |
 | `VITE_SUPABASE_URL` | Public Supabase project URL for sign-in. |
-| `VITE_SUPABASE_ANON_KEY` | Public Supabase anon/publishable key. This is not a service-role credential. |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Public Supabase publishable key. Never put a secret/service-role key here. The legacy `VITE_SUPABASE_ANON_KEY` name is still accepted. |
 
-Allow `http://localhost:5173/login` in Supabase Auth redirect settings. Use the same Supabase URL in the frontend and backend. Never set a service-role key, database URL, Gemini key, GitHub app secret, webhook secret or Fernet key in `VITE_*` variables.
+Allow `http://localhost:5173/login` in Supabase Auth redirect settings. Use the same Supabase URL in the frontend and backend. Never set a secret/service-role key, database URL, Gemini key, GitHub app secret, webhook secret or Fernet key in `VITE_*` variables.
+
+### Supabase PostgreSQL connection
+
+In the Supabase Dashboard, open the project and choose **Connect**. Copy the **Session pooler** connection string for local development, then replace `[YOUR-DATABASE-PASSWORD]` with the database password. Add `?sslmode=require` if the copied string has no query string, or `&sslmode=require` if it already has one. Put the complete value in `backend/.env` as `DATABASE_URL=...`; do not paste the password into chat or commit this file. Keep the copied host, port and username exactly as supplied. If you do not know the database password, use **Reset database password** in the Connect dialog and store the new password securely.
 
 ## Start the application
 
@@ -71,7 +75,7 @@ For webhooks, set `GITHUB_WEBHOOK_SECRET` in the backend and configure the same 
 
 ## Optional Gemini
 
-Set `GEMINI_API_KEY` in the backend environment. The key is sent only from the API to Google's Gemini API. The assistant bounds project/task/activity context, conversation history, output tokens and request rate, validates proposed tasks, and does not apply a proposal itself. Provider calls are not live-tested until a real key is configured. `GEMINI_MODEL` can be changed without a code edit.
+Set `GEMINI_API_KEY` in the backend environment. The key is sent only from the API to Google's Gemini API. The assistant bounds project/task/activity context, conversation history, output tokens and request rate, validates proposed tasks, and does not apply a proposal itself. Gemini 3 requests use low thinking and a 75-second timeout to allow for temporary provider load. `GEMINI_MODEL` can be changed without a code edit.
 
 ## Test commands
 

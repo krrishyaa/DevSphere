@@ -34,7 +34,7 @@ def get_current_user(
     if not settings.supabase_url:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Authentication is not configured. Set SUPABASE_URL in backend/.env and configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in frontend/.env.local.",
+            detail="Authentication is not configured. Set SUPABASE_URL in backend/.env and configure VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in frontend/.env.local.",
         )
 
     issuer = settings.supabase_url.rstrip("/") + "/auth/v1"

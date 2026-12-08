@@ -59,7 +59,7 @@ export function AuthPage() {
         <div className="mobile-auth-brand auth-brand"><span className="brand-mark"><Code2 size={19} /></span><span>devsphere</span><span className="brand-dot">.</span></div>
         <a href="/" className="back-link"><ArrowLeft size={15} /> Back to workspace</a>
         <div className="auth-heading"><span className="auth-icon"><Fingerprint size={20} /></span><h2>{mode === "signup" ? "Create your account" : mode === "reset" ? "Reset your password" : mode === "update" ? "Choose a new password" : "Welcome back"}</h2><p>{mode === "signup" ? "Start shaping your developer workspace." : mode === "reset" ? "We’ll send a reset link to your inbox." : mode === "update" ? "Choose a new password for your account." : "Sign in to continue where you left off."}</p></div>
-        {!authConfigured && <div className="setup-alert" role="status"><span className="setup-alert-icon"><LockKeyhole size={16} /></span><div><b>Authentication needs setup</b><p>Add your Supabase project’s public client settings, then restart the frontend.</p><code>VITE_SUPABASE_URL<br />VITE_SUPABASE_ANON_KEY</code><small>{authSetupMessage}</small></div></div>}
+        {!authConfigured && <div className="setup-alert" role="status"><span className="setup-alert-icon"><LockKeyhole size={16} /></span><div><b>Authentication needs setup</b><p>Add your Supabase project’s public client settings, then restart the frontend.</p><code>VITE_SUPABASE_URL<br />VITE_SUPABASE_PUBLISHABLE_KEY</code><small>{authSetupMessage}</small></div></div>}
         {message && <div className="success-alert" role="status">{message}</div>}
         {error && <div className="error-alert" role="alert">{error}</div>}
         <form className="auth-form" onSubmit={submit}>

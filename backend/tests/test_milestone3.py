@@ -232,7 +232,10 @@ def test_gemini_retries_one_transient_server_failure_and_caps_output_tokens():
         nonlocal attempts
         attempts += 1
         request_body = json.loads(_request.content)
-        assert request_body["generationConfig"] == {"maxOutputTokens": 1000}
+        assert request_body["generationConfig"] == {
+            "maxOutputTokens": 1000,
+            "thinkingConfig": {"thinkingLevel": "LOW"},
+        }
         if attempts == 1:
             return httpx.Response(503, text="temporary upstream outage")
         return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": "Recovered"}]}}]})

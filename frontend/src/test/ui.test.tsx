@@ -8,7 +8,7 @@ describe("configuration and error states", () => {
     render(<AuthSetupPage />);
     expect(screen.getByRole("heading", { name: /your workspace starts here/i })).toBeVisible();
     expect(screen.getAllByText(/VITE_SUPABASE_URL/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/VITE_SUPABASE_ANON_KEY/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/VITE_SUPABASE_PUBLISHABLE_KEY/).length).toBeGreaterThan(0);
     expect(screen.getByText(/restart Vite/i)).toBeVisible();
   });
 

@@ -47,7 +47,7 @@ def test_authentication_disabled_reports_setup_instructions():
         auth.get_current_user(token, settings)
     assert result.value.status_code == 503
     assert "SUPABASE_URL" in result.value.detail
-    assert "VITE_SUPABASE_ANON_KEY" in result.value.detail
+    assert "VITE_SUPABASE_PUBLISHABLE_KEY" in result.value.detail
 
 
 def test_invalid_optional_supabase_url_disables_auth_without_blocking_database():

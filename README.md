@@ -30,7 +30,7 @@ The browser uses Supabase Auth with public URL/anon-key settings and a typed API
 Requirements: Node.js 20.19+ or 22.12+, Python 3.12+, and PostgreSQL 15+.
 
 1. Copy `backend/.env.example` to `backend/.env`; set a real local PostgreSQL `DATABASE_URL` and Supabase `SUPABASE_URL`.
-2. Copy `frontend/.env.example` to `frontend/.env.local`; set the matching Supabase URL and public anon key. Never place a service-role key in frontend variables.
+2. Copy `frontend/.env.example` to `frontend/.env.local`; set the matching Supabase URL and public publishable key. Never place a secret/service-role key in frontend variables.
 3. In Supabase Auth settings, enable email confirmations and allow `http://localhost:5173/login` as a redirect URL.
 4. Install, migrate and start the backend:
 

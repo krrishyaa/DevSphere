@@ -22,7 +22,7 @@ class AIProvider(Protocol):
 class GeminiProvider:
     def __init__(self, settings: Settings, client: httpx.Client | None = None):
         self.settings = settings
-        self.client = client or httpx.Client(timeout=httpx.Timeout(25.0, connect=5.0))
+        self.client = client or httpx.Client(timeout=httpx.Timeout(75.0, connect=5.0))
         self._owns_client = client is None
 
     def close(self) -> None:
@@ -45,7 +45,10 @@ class GeminiProvider:
                         "systemInstruction": {"parts": [{"text": system_instruction}]},
                         "contents": contents,
                         # Gemini 3 models reject legacy sampling parameters such as temperature.
-                        "generationConfig": {"maxOutputTokens": 1000},
+                        "generationConfig": {
+                            "maxOutputTokens": 1000,
+                            "thinkingConfig": {"thinkingLevel": "LOW"},
+                        },
                     },
                 )
                 if response.status_code not in {500, 502, 503, 504} or attempt == 1:

@@ -5,7 +5,7 @@ test("shows the unconfigured authentication state with exact setup guidance", as
   await expect(page.getByRole("heading", { name: /your workspace starts here/i })).toBeVisible();
   const variables = page.locator(".setup-code code");
   await expect(variables).toContainText("VITE_SUPABASE_URL");
-  await expect(variables).toContainText("VITE_SUPABASE_ANON_KEY");
+  await expect(variables).toContainText("VITE_SUPABASE_PUBLISHABLE_KEY");
   await expect(page.getByText(/restart Vite/i)).toBeVisible();
 });
 

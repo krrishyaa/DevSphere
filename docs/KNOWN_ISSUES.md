@@ -2,11 +2,11 @@
 
 ## Pending external verification
 
-- A real PostgreSQL/Supabase deployment has not been configured. Migration behavior and RLS under the target database role remain to be verified against the owner's infrastructure.
-- Supabase signup, email confirmation, login, refresh and live JWT validation were not exercised with a real project.
+- The Supabase project is active and the app schema is migrated with RLS enabled on every app table. The local FastAPI process still needs the session-pooler URL and database password in ignored `backend/.env` before readiness and SQLAlchemy runtime behavior can be verified.
+- Supabase Auth health is live-verified; signup, email confirmation, login, refresh and JWT validation still need a test account and configured redirect.
 - GitHub App OAuth, live repository synchronization, API rate limits and installation revocation were tested through isolated adapters only. Configure a real read-only App before using the feature.
 - GitHub webhook processing is implemented and tested with signed fixture requests; a live GitHub webhook has not been delivered. Webhook activity updates linked project timelines and cache state; full repository synchronization remains manual.
-- Gemini request handling is mock-tested only. The backend default is Gemini 3.8 Flash, but generation must be verified with a real API key and enabled model access. Google currently recommends the Interactions API for new work; this adapter still uses the compatible GenerateContent API and may need a later protocol migration.
+- Gemini model-list access is live-verified, but GenerateContent timed out after 75 seconds on both the default model and the documented latest alias. The adapter uses low thinking and a longer timeout; do not rely on the assistant until a generation completes. Google currently recommends the Interactions API for new work; this adapter still uses GenerateContent.
 - No production hosting project, domain, database backup or monitoring service is provisioned. Deployment manifests are not a completed deployment.
 
 ## Product/architecture limits
@@ -18,7 +18,7 @@
 - The GitHub integration is read-only. Webhooks do not push commits, change branches, merge pull requests, create DevSphere tasks or trigger full repository sync.
 - Webhook delivery records have no scheduled retention job yet. Add and verify a retention policy before sustained high-volume webhook traffic.
 - Project progress reports include at most 2,000 task detail rows; aggregate task counts cover the full project. Table exports use pages up to 2,000 rows and require adjusting the offset to fetch subsequent pages.
-- Existing end-to-end browser tests do not cover an authenticated full workflow because external Supabase credentials are unavailable. Offline API and component tests cover selected authenticated behaviors using test identity overrides.
+- Existing end-to-end browser tests do not cover an authenticated full workflow because no test account is available. Offline API and component tests cover selected authenticated behaviors using test identity overrides.
 
 ## Deliberate non-goals
 

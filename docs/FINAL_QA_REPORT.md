@@ -4,13 +4,14 @@ Date: 2026-12-08
 
 ## Status
 
-Milestone 3 implementation and offline verification are complete after the final test run below. Production acceptance is still pending real infrastructure and provider credentials. This report does not claim that Supabase, PostgreSQL, GitHub, Gemini or a production deployment was live-tested.
+Milestone 3 implementation and local verification are complete after the test run below. Supabase Auth health, schema migrations and database advisors were checked live. The local FastAPI process still lacks a database connection string/password, no account flow has been completed, Gemini generation timed out, GitHub is unconfigured, and no production deployment was performed.
 
 ## Implemented and offline-verified
 
 - Added owner-scoped JSON/CSV exports for projects, tasks and activity; selected analytics exports; project reports in Markdown/JSON; CSV formula escaping; bounded paging and result metadata.
 - Added signed, body-bounded, idempotent GitHub webhook receipt for selected repository and installation events. The handler only invalidates cached metadata, records safe activity on linked projects and records access revocation; it does not perform GitHub writes.
 - Strengthened composite owner-matching database constraints and recorded webhook deliveries with a new Alembic revision.
+- Added an Alembic revision that wraps Supabase `auth.uid()` policy calls in scalar selects to avoid per-row initialization work.
 - Added bounded project/task/activity context to AI calls; kept stored content untrusted and task suggestions explicit, validated proposals. The Gemini adapter has output bounds, timeout handling and a single retry for transient server errors. The model default and request parameters were aligned with current supported Gemini guidance.
 - Added production checks for PostgreSQL TLS, HTTPS auth/frontend/CORS origins, explicit CORS allow-lists, security response headers, and accurate optional-provider readiness.
 - Added a responsive Reports & Exports route and integration webhook status display.
@@ -24,10 +25,10 @@ Milestone 3 implementation and offline verification are complete after the final
 
 ## Integration status
 
-- Supabase Auth: implemented; live authentication remains unverified without project URL and keys.
-- PostgreSQL: supported; local test suites use SQLite. No live PostgreSQL connection is configured.
+- Supabase Auth: project URL and publishable key are configured locally; Auth health returned HTTP 200. Signup, confirmation, login and JWT flow still need a test account.
+- PostgreSQL: the connected Supabase project is active; Alembic schema revisions are applied, all app tables have RLS enabled, and current Supabase security/performance/health advisors show no findings. The local backend still needs `DATABASE_URL` before it can start against this database.
 - GitHub App: OAuth/read-only sync and signed webhook handling implemented; live authorization and webhook delivery remain unverified.
-- Gemini: replaceable adapter implemented, mock-tested and backend-only; live generation remains unverified without a key.
+- Gemini: key is accepted for model discovery, but live generation timed out after 75 seconds on both the configured model and the provider's latest alias.
 - Notifications: in-app only; no email provider or scheduler.
 - Team collaboration: intentionally out of scope per the product specification.
 
@@ -42,13 +43,14 @@ Record the final command outputs here after running the exact checks for this co
 | SQLite migration upgrade/check/downgrade/upgrade | Passed; no metadata drift before/after round trip. |
 | Frontend `npm test -- --run` | 17 passed across 7 files. |
 | Frontend `npm run build` | Passed. |
+| Frontend bundle secret scan | Passed; Gemini key is absent while the Supabase publishable key is present for browser auth. |
 | Browser `npm run test:e2e` | 2 passed. |
 | Frontend `npm audit --audit-level=moderate` | 0 vulnerabilities. |
-| `git diff --check` | Passed after the final documentation and code review. Only `.env.example` templates are present; no local `.env` file or credential was added. |
+| `git diff --check` | Passed after the final documentation and code review. Local credentials remain in ignored env files and are absent from tracked changes. |
 
 ## Deployment and manual setup remaining
 
-No deployment was performed. The owner must configure a real TLS PostgreSQL URL, Supabase project and allowed redirects, exact HTTPS frontend/CORS origins, and optional GitHub/Gemini credentials. Follow [Deployment](DEPLOYMENT.md) and [Setup](SETUP.md), including a database backup and migration run before directing traffic.
+No deployment was performed. For local use, the owner must add the session-pooler URL and database password to ignored `backend/.env`, then finish a test-account auth flow. Follow [Setup](SETUP.md). Production work remains separate and deferred.
 
 ## Known issues
 
