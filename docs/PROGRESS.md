@@ -11,6 +11,13 @@ The final milestone implementation and local integration checks are complete. Th
 - Added a single 401 refresh-and-retry path in the frontend API client so a stale Supabase access token can recover without requiring a full page refresh.
 - Frontend verification: Vitest 17 passed; production build passed; `git diff --check` passed. Hallmark sloplint still reports legacy stylesheet findings outside the new design layer and could not run its render tier because Puppeteer is not installed locally.
 
+## Human copy and motion pass (2026-12-08)
+
+- Replaced product-language filler with plain, workbench-style copy across the shell, overview, auth/setup, projects, tasks, loading, and error states.
+- Shifted the visual system toward warm paper, copper, sage and graphite tones; added a user-controlled hero lens (orbit, trace, quiet), ambient motes, orbit motion and a custom loading deck.
+- Added reduced-motion fallbacks and kept the interaction layer keyboard-visible and route/API behavior unchanged.
+- Frontend verification: Vitest 17 passed; production build passed; `git diff --check` passed.
+
 ## Milestone 3 completed
 
 - **Configuration and security:** production startup validates PostgreSQL/TLS and HTTPS auth/frontend/CORS configuration; CORS wildcards are rejected; health diagnostics use active adapter settings; production response/security headers and Vercel security headers are configured.

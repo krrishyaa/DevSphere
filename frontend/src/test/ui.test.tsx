@@ -6,7 +6,7 @@ import { ErrorPanel } from "../components/ui";
 describe("configuration and error states", () => {
   it("shows the exact Supabase variables needed to activate sign-in", () => {
     render(<AuthSetupPage />);
-    expect(screen.getByRole("heading", { name: /your workspace starts here/i })).toBeVisible();
+    expect(screen.getByRole("heading", { name: /give the desk a key/i })).toBeVisible();
     expect(screen.getAllByText(/VITE_SUPABASE_URL/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/VITE_SUPABASE_PUBLISHABLE_KEY/).length).toBeGreaterThan(0);
     expect(screen.getByText(/restart Vite/i)).toBeVisible();

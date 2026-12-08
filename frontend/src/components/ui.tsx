@@ -69,7 +69,7 @@ export function Badge({ children, tone = "neutral" }: PropsWithChildren<{ tone?:
 }
 
 export function Loading({ label = "Loading" }: { label?: string }) {
-  return <div className="flex items-center gap-3 py-10 text-sm text-muted-foreground" role="status"><span className="spinner" />{label}…</div>;
+  return <div className="loading-deck" role="status"><span className="loading-orbit" aria-hidden="true"><i /><i /><i /></span><span className="loading-copy"><b>{label}</b><small>One moment while the desk catches up</small></span></div>;
 }
 
 export function ErrorPanel({ message, onRetry }: { message: string; onRetry?: () => void }) {

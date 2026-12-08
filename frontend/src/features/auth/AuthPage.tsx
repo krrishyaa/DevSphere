@@ -48,17 +48,17 @@ export function AuthPage() {
   return <main className="auth-screen">
     <section className="auth-left">
       <div className="auth-brand"><span className="brand-mark"><Code2 size={19} /></span><span>devsphere</span><span className="brand-dot">.</span></div>
-      <div className="auth-copy"><span className="auth-kicker"><Sparkles size={14} /> A clearer place to build</span><h1>Good work<br /><span>lives in flow.</span></h1><p>Your projects, tasks, and momentum — together in a workspace built for the way developers think.</p>
-        <div className="auth-feature"><span><Check size={14} /></span><div><b>Everything in view</b><small>See what’s moving and what needs you.</small></div></div>
-        <div className="auth-feature"><span><Check size={14} /></span><div><b>Connected to your work</b><small>Your projects stay private and yours.</small></div></div>
+      <div className="auth-copy"><span className="auth-kicker"><Sparkles size={14} /> Your work, in one place</span><h1>Make room<br /><span>for the real work.</span></h1><p>Projects, tasks, notes and the changes between them—kept close and easy to find.</p>
+        <div className="auth-feature"><span><Check size={14} /></span><div><b>See what needs attention</b><small>Open work, recent changes and the next useful step.</small></div></div>
+        <div className="auth-feature"><span><Check size={14} /></span><div><b>Keep your things yours</b><small>Your workspace is private and scoped to your account.</small></div></div>
       </div>
-      <div className="auth-footer"><ShieldCheck size={15} /> Private by design <span>·</span> Built for your flow</div>
+      <div className="auth-footer"><ShieldCheck size={15} /> Private by design <span>·</span> Built for the long haul</div>
     </section>
     <section className="auth-right">
       <div className="auth-card-wrap">
         <div className="mobile-auth-brand auth-brand"><span className="brand-mark"><Code2 size={19} /></span><span>devsphere</span><span className="brand-dot">.</span></div>
         <a href="/" className="back-link"><ArrowLeft size={15} /> Back to workspace</a>
-        <div className="auth-heading"><span className="auth-icon"><Fingerprint size={20} /></span><h2>{mode === "signup" ? "Create your account" : mode === "reset" ? "Reset your password" : mode === "update" ? "Choose a new password" : "Welcome back"}</h2><p>{mode === "signup" ? "Start shaping your developer workspace." : mode === "reset" ? "We’ll send a reset link to your inbox." : mode === "update" ? "Choose a new password for your account." : "Sign in to continue where you left off."}</p></div>
+        <div className="auth-heading"><span className="auth-icon"><Fingerprint size={20} /></span><h2>{mode === "signup" ? "Create your account" : mode === "reset" ? "Reset your password" : mode === "update" ? "Choose a new password" : "Welcome back"}</h2><p>{mode === "signup" ? "A quiet place for the work you’re actually doing." : mode === "reset" ? "We’ll send a reset link to your inbox." : mode === "update" ? "Choose a new password for your account." : "Pick up where you left off."}</p></div>
         {!authConfigured && <div className="setup-alert" role="status"><span className="setup-alert-icon"><LockKeyhole size={16} /></span><div><b>Authentication needs setup</b><p>Add your Supabase project’s public client settings, then restart the frontend.</p><code>VITE_SUPABASE_URL<br />VITE_SUPABASE_PUBLISHABLE_KEY</code><small>{authSetupMessage}</small></div></div>}
         {message && <div className="success-alert" role="status">{message}</div>}
         {error && <div className="error-alert" role="alert">{error}</div>}

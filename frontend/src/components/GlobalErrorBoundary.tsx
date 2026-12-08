@@ -17,7 +17,7 @@ export class GlobalErrorBoundary extends Component<PropsWithChildren, State> {
 
   render() {
     if (this.state.failed) {
-      return <main className="error-boundary"><div><span><TriangleAlert size={21} /></span><p className="eyebrow">WORKSPACE ERROR</p><h1>This view hit a snag.</h1><p>Reload this page to return to your workspace.</p><Button onClick={() => window.location.reload()}><RefreshCw size={15} />Refresh workspace</Button></div></main>;
+      return <main className="error-boundary"><div><span><TriangleAlert size={21} /></span><p className="eyebrow">A ROUGH EDGE</p><h1>This view hit a snag.</h1><p>Reload the desk and we’ll pick it up again.</p><Button onClick={() => window.location.reload()}><RefreshCw size={15} />Reload the desk</Button></div></main>;
     }
     return this.props.children;
   }
