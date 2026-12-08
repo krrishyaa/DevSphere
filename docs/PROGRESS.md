@@ -30,6 +30,13 @@ The final milestone implementation and local integration checks are complete. Th
 - Auth failures use a session handoff state instead of the generic “This didn’t load” panel; the user is routed back to sign-in by the existing auth guard.
 - Added regression coverage for final-401 cleanup and the expired-session UI. Frontend verification: Vitest 20 passed; production build passed; `git diff --check` passed.
 
+## Stability audit (2026-12-08)
+
+- Isolated test settings from developer `.env` credentials in test and production-validation modes so disabled-integration and missing-configuration cases remain deterministic.
+- Moved Playwright to an isolated port with Vite lock bypass so it can run alongside the normal dev server without reusing a stale authenticated process.
+- Full verification: backend Pytest 43 passed, Ruff passed, Alembic reported no metadata drift, frontend Vitest 20 passed, production build passed, Playwright 2 passed, and `npm audit --audit-level=moderate` reported 0 vulnerabilities.
+- Live browser check stayed on `/login` for 2.5 seconds with no console errors or navigation churn.
+
 ## Milestone 3 completed
 
 - **Configuration and security:** production startup validates PostgreSQL/TLS and HTTPS auth/frontend/CORS configuration; CORS wildcards are rejected; health diagnostics use active adapter settings; production response/security headers and Vercel security headers are configured.

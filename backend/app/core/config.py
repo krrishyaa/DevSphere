@@ -1,4 +1,6 @@
+import os
 from functools import lru_cache
+from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 from cryptography.fernet import Fernet
@@ -8,6 +10,13 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    def __init__(self, **values: Any):
+        # Tests must not inherit developer credentials from backend/.env.
+        # Runtime environments still load .env normally.
+        if values.get("app_env") in {"test", "production"} or os.getenv("APP_ENV") in {"test", "production"}:
+            values.setdefault("_env_file", None)
+        super().__init__(**values)
 
     app_env: str = "development"
     app_name: str = "DevSphere API"
