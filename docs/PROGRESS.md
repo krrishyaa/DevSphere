@@ -4,6 +4,13 @@
 
 The final milestone implementation and local integration checks are complete. The ignored local env files now connect the backend to Supabase PostgreSQL, Supabase Auth and Gemini; FastAPI readiness passes. GitHub remains optional/unconfigured, account-level auth flows still need a test account, and no deployment was performed. See [Final QA](FINAL_QA_REPORT.md) and [Known issues](KNOWN_ISSUES.md).
 
+## Visual frontend pass (2026-12-08)
+
+- Reworked the authenticated shell and Overview screen with a custom signal-room visual system: ink surfaces, lime/cyan signal accents, ambient grid, pointer-reactive glow, orbiting hero core, animated signal bars, elevated data panels and responsive mobile fallbacks.
+- Preserved all routes, API calls, navigation destinations, form handlers, empty states and authenticated data behavior.
+- Added a single 401 refresh-and-retry path in the frontend API client so a stale Supabase access token can recover without requiring a full page refresh.
+- Frontend verification: Vitest 17 passed; production build passed; `git diff --check` passed. Hallmark sloplint still reports legacy stylesheet findings outside the new design layer and could not run its render tier because Puppeteer is not installed locally.
+
 ## Milestone 3 completed
 
 - **Configuration and security:** production startup validates PostgreSQL/TLS and HTTPS auth/frontend/CORS configuration; CORS wildcards are rejected; health diagnostics use active adapter settings; production response/security headers and Vercel security headers are configured.

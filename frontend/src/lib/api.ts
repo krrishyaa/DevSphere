@@ -9,13 +9,40 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+let refreshInFlight: Promise<string | null> | null = null;
+
+function refreshAccessToken(): Promise<string | null> {
+  if (!supabase) return Promise.resolve(null);
+  if (!refreshInFlight) {
+    refreshInFlight = supabase.auth.refreshSession()
+      .then(({ data, error }) => error ? null : data.session?.access_token ?? null)
+      .catch(() => null)
+      .finally(() => { refreshInFlight = null; });
+  }
+  return refreshInFlight;
+}
+
+async function fetchWithAuth(path: string, init: RequestInit, accept: string): Promise<Response> {
   const { data } = supabase ? await supabase.auth.getSession() : { data: { session: null } };
-  const headers = new Headers(init.headers);
-  headers.set("Accept", "application/json");
-  if (init.body) headers.set("Content-Type", "application/json");
-  if (data.session?.access_token) headers.set("Authorization", `Bearer ${data.session.access_token}`);
-  const response = await fetch(`${baseUrl}${path}`, { ...init, headers });
+  const accessToken = data.session?.access_token ?? null;
+  const send = (token: string | null) => {
+    const headers = new Headers(init.headers);
+    headers.set("Accept", accept);
+    if (init.body) headers.set("Content-Type", "application/json");
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+    return fetch(`${baseUrl}${path}`, { ...init, headers });
+  };
+
+  let response = await send(accessToken);
+  if (response.status === 401 && accessToken && supabase) {
+    const refreshedToken = await refreshAccessToken();
+    if (refreshedToken && refreshedToken !== accessToken) response = await send(refreshedToken);
+  }
+  return response;
+}
+
+export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const response = await fetchWithAuth(path, init, "application/json");
   if (!response.ok) {
     const body = await response.json().catch(() => null) as { detail?: unknown } | null;
     const message = typeof body?.detail === "string" ? body.detail : `Request failed (${response.status}).`;
@@ -28,10 +55,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 export type DownloadResult = { filename: string; total: number | null; truncated: boolean };
 
 export async function downloadFile(path: string): Promise<DownloadResult> {
-  const { data } = supabase ? await supabase.auth.getSession() : { data: { session: null } };
-  const headers = new Headers({ Accept: "application/json, text/csv, text/markdown" });
-  if (data.session?.access_token) headers.set("Authorization", `Bearer ${data.session.access_token}`);
-  const response = await fetch(`${baseUrl}${path}`, { headers });
+  const response = await fetchWithAuth(path, {}, "application/json, text/csv, text/markdown");
   if (!response.ok) {
     const body = await response.json().catch(() => null) as { detail?: unknown } | null;
     const message = typeof body?.detail === "string" ? body.detail : `Export failed (${response.status}).`;

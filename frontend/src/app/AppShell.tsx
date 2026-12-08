@@ -48,6 +48,16 @@ export function AppShell({ children }: PropsWithChildren) {
   useEffect(() => { applyTheme(currentTheme); }, [currentTheme]);
   useEffect(() => setMobileOpen(false), [location.pathname]);
   useEffect(() => {
+    function movePointer(event: PointerEvent) {
+      const x = Math.round((event.clientX / window.innerWidth) * 100);
+      const y = Math.round((event.clientY / window.innerHeight) * 100);
+      document.documentElement.style.setProperty("--pointer-x", `${x}%`);
+      document.documentElement.style.setProperty("--pointer-y", `${y}%`);
+    }
+    window.addEventListener("pointermove", movePointer, { passive: true });
+    return () => window.removeEventListener("pointermove", movePointer);
+  }, []);
+  useEffect(() => {
     function onShortcut(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") { event.preventDefault(); searchInput.current?.focus(); }
       if (event.key === "Escape") setNotificationsOpen(false);
@@ -78,6 +88,7 @@ export function AppShell({ children }: PropsWithChildren) {
   const routeTitle = location.pathname.startsWith("/projects/") ? "Project workspace" : titles[location.pathname] || "Workspace";
 
   return <div className="app-shell">
+    <div className="ambient-field" aria-hidden="true"><span className="ambient-grid" /><span className="ambient-glow ambient-glow-a" /><span className="ambient-glow ambient-glow-b" /><span className="ambient-noise" /></div>
     <aside className={`sidebar ${mobileOpen ? "sidebar-open" : ""}`}>
       <div className="sidebar-brand"><span className="brand-mark"><Code2 size={17} /></span><span>devsphere</span><span className="brand-dot">.</span><button className="sidebar-close" aria-label="Close navigation" onClick={() => setMobileOpen(false)}><X size={19} /></button></div>
       <div className="workspace-label"><span className="workspace-avatar">{profileName.slice(0, 1).toUpperCase()}</span><span className="min-w-0 flex-1"><b>{profileName}</b><small>Personal workspace</small></span><ChevronDown size={15} /></div>
