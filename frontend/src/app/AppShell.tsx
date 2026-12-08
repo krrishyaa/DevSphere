@@ -79,9 +79,12 @@ export function AppShell({ children }: PropsWithChildren) {
   }
 
   async function logout() {
-    await auth.signOut();
-    queryClient.clear();
-    navigate("/login");
+    try {
+      await auth.signOut();
+    } finally {
+      queryClient.clear();
+      navigate("/login", { replace: true });
+    }
   }
 
   const profileName = profileQuery.data?.display_name || auth.session?.user.user_metadata.full_name || auth.session?.user.email?.split("@")[0] || "Developer";

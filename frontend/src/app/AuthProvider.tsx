@@ -64,9 +64,16 @@ export function AuthProvider({ children }: PropsWithChildren) {
     },
     signOut: async () => {
       const { supabase } = await import("./supabase");
-      if (!supabase) return;
-      const { error } = await supabase.auth.signOut();
-      if (error) throw error;
+      if (!supabase) {
+        setSession(null);
+        setRecovery(false);
+        return;
+      }
+      // Sign out this browser session first. A global sign-out can retain the
+      // local session when an expired token or a transient network error blocks
+      // the server-side revoke request.
+      await supabase.auth.signOut({ scope: "local" });
+      setSession(null);
       setRecovery(false);
     },
     resetPassword: async (email) => {

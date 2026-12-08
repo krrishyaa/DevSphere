@@ -18,6 +18,12 @@ The final milestone implementation and local integration checks are complete. Th
 - Added reduced-motion fallbacks and kept the interaction layer keyboard-visible and route/API behavior unchanged.
 - Frontend verification: Vitest 17 passed; production build passed; `git diff --check` passed.
 
+## Auth session cleanup (2026-12-08)
+
+- Changed browser logout to Supabase local scope so an expired access token or unavailable revoke request cannot keep the current device signed in.
+- Auth state now clears explicitly, and both the account menu and Settings sign-out paths clear React Query data and route to `/login` in a `finally` block.
+- Added regression coverage for local-session cleanup when server-side revoke reports an error. Frontend verification: Vitest 18 passed; production build passed; `git diff --check` passed.
+
 ## Milestone 3 completed
 
 - **Configuration and security:** production startup validates PostgreSQL/TLS and HTTPS auth/frontend/CORS configuration; CORS wildcards are rejected; health diagnostics use active adapter settings; production response/security headers and Vercel security headers are configured.

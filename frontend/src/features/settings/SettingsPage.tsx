@@ -37,7 +37,12 @@ export function SettingsPage() {
   }
 
   async function logout() {
-    await auth.signOut(); client.clear(); navigate("/login");
+    try {
+      await auth.signOut();
+    } finally {
+      client.clear();
+      navigate("/login", { replace: true });
+    }
   }
 
   if (profile.isLoading || preferences.isLoading) return <div className="page-wide"><Loading label="Loading your settings" /></div>;
