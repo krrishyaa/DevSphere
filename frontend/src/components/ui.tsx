@@ -73,6 +73,9 @@ export function Loading({ label = "Loading" }: { label?: string }) {
 }
 
 export function ErrorPanel({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  if (/access token is invalid or expired|jwt expired|invalid jwt|not authenticated/i.test(message)) {
+    return <div role="status" className="rounded-xl border border-amber-500/25 bg-amber-500/5 px-4 py-4 text-sm"><p className="font-medium text-amber-200">Your session ended</p><p className="mt-1 text-muted-foreground">Taking you back to sign in so you can continue safely.</p></div>;
+  }
   return <div role="alert" className="rounded-xl border border-red-500/25 bg-red-500/5 px-4 py-4 text-sm"><p className="font-medium text-red-300">This didn’t load</p><p className="mt-1 text-muted-foreground">{message}</p>{onRetry && <Button className="mt-3" size="sm" variant="secondary" onClick={onRetry}>Try again</Button>}</div>;
 }
 

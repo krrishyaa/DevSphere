@@ -10,6 +10,7 @@ export class ApiError extends Error {
 }
 
 let refreshInFlight: Promise<string | null> | null = null;
+let localSignOutInFlight: Promise<void> | null = null;
 
 function refreshAccessToken(): Promise<string | null> {
   if (!supabase) return Promise.resolve(null);
@@ -20,6 +21,19 @@ function refreshAccessToken(): Promise<string | null> {
       .finally(() => { refreshInFlight = null; });
   }
   return refreshInFlight;
+}
+
+function clearExpiredSession(): Promise<void> {
+  if (!supabase) return Promise.resolve();
+  const client = supabase;
+  if (!localSignOutInFlight) {
+    localSignOutInFlight = Promise.resolve()
+      .then(() => client.auth.signOut({ scope: "local" }))
+      .then(() => undefined)
+      .catch(() => undefined)
+      .finally(() => { localSignOutInFlight = null; });
+  }
+  return localSignOutInFlight;
 }
 
 async function fetchWithAuth(path: string, init: RequestInit, accept: string): Promise<Response> {
@@ -37,6 +51,7 @@ async function fetchWithAuth(path: string, init: RequestInit, accept: string): P
   if (response.status === 401 && accessToken && supabase) {
     const refreshedToken = await refreshAccessToken();
     if (refreshedToken && refreshedToken !== accessToken) response = await send(refreshedToken);
+    if (response.status === 401) await clearExpiredSession();
   }
   return response;
 }

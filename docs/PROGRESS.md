@@ -24,6 +24,12 @@ The final milestone implementation and local integration checks are complete. Th
 - Auth state now clears explicitly, and both the account menu and Settings sign-out paths clear React Query data and route to `/login` in a `finally` block.
 - Added regression coverage for local-session cleanup when server-side revoke reports an error. Frontend verification: Vitest 18 passed; production build passed; `git diff --check` passed.
 
+## Expired-token recovery (2026-12-08)
+
+- The API client now signs out the local Supabase session after a final 401, including when refresh fails, so stale tokens cannot leave the workspace stranded.
+- Auth failures use a session handoff state instead of the generic “This didn’t load” panel; the user is routed back to sign-in by the existing auth guard.
+- Added regression coverage for final-401 cleanup and the expired-session UI. Frontend verification: Vitest 20 passed; production build passed; `git diff --check` passed.
+
 ## Milestone 3 completed
 
 - **Configuration and security:** production startup validates PostgreSQL/TLS and HTTPS auth/frontend/CORS configuration; CORS wildcards are rejected; health diagnostics use active adapter settings; production response/security headers and Vercel security headers are configured.

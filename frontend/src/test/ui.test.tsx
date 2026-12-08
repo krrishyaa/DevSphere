@@ -17,4 +17,10 @@ describe("configuration and error states", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("The database is not configured.");
     expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
   });
+
+  it("turns expired sessions into a sign-in handoff instead of a generic error", () => {
+    render(<ErrorPanel message="The access token is invalid or expired." onRetry={() => undefined} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Your session ended");
+    expect(screen.queryByText("This didn’t load")).not.toBeInTheDocument();
+  });
 });
