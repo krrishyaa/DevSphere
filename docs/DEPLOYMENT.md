@@ -1,11 +1,11 @@
 # Deployment guide
 
-This repository contains deployment configuration, but no production environment was available or deployed during this milestone. Use an operator-controlled staging environment first.
+DevSphere's production frontend and API run as separate Vercel projects. Supabase Auth and PostgreSQL provide identity and storage. `render.yaml` remains an alternate backend deployment manifest.
 
 ## Topology
 
-- Deploy `frontend/` as a Vercel static SPA. Build with `npm run build`; Vercel rewrites app routes to `index.html` and sets browser security headers in `frontend/vercel.json`.
-- Deploy `backend/` as the Render Python web service described in `render.yaml`. It exposes `/health/ready` as the readiness check.
+- Deploy `frontend/` as the `devsphere` Vercel project. Build with `npm run build`; Vercel rewrites app routes to `index.html` and sets browser security headers in `frontend/vercel.json`.
+- Deploy `backend/` as the separate `devsphere-api` Vercel FastAPI project. `backend/pyproject.toml` points Vercel at `app.main:app`; `/health/live` and `/health/ready` are its health checks.
 - Use a managed PostgreSQL database with TLS. Supabase Auth provides identity; the database is an application data store and should have independent backups.
 - Keep GitHub and Gemini credentials in the backend hosting provider's secret store only.
 
@@ -34,12 +34,12 @@ The app service fails startup for missing/invalid required production settings a
 ## Release procedure
 
 1. Review the commit and deployment diff; use a staging database with production-like TLS settings.
-2. Configure environment variables and Supabase allowed redirect URLs for the exact deployed frontend origin.
-3. Back up PostgreSQL and verify that the backup can be restored under the organization's process.
-4. Run `alembic upgrade head` from the backend release image/environment before directing traffic. `render.yaml` does not automatically migrate the database.
-5. Deploy the backend and confirm `/health/live` and `/health/ready`; the ready endpoint verifies a database query and reports optional integration configuration.
-6. Deploy the Vercel frontend with its public `VITE_*` settings. Add its exact origin to backend `CORS_ORIGINS` and Supabase Auth redirect allow-list.
-7. Perform authenticated smoke tests in staging. With real provider credentials, verify GitHub OAuth/read-only sync/webhook signature and Gemini generation. Do not treat offline mocks as external acceptance.
+2. Back up PostgreSQL and verify that the backup can be restored under the organization's process.
+3. Run `alembic upgrade head` from the backend release image/environment before directing traffic.
+4. Configure production API variables in the `devsphere-api` project. Store `DATABASE_URL` as a sensitive variable, set `SUPABASE_URL`, and set `CORS_ORIGINS` and `FRONTEND_APP_URL` to the exact frontend origin.
+5. Deploy the API and confirm `/health/live` and `/health/ready`; readiness verifies a database query and reports optional integration configuration.
+6. Set `VITE_API_BASE_URL` to the API origin ending in `/api/v1` and set the public Supabase variables in the `devsphere` frontend project. Add the frontend login and recovery URLs to Supabase Auth's allowed redirect URLs.
+7. Deploy the frontend and perform authenticated smoke tests. With provider credentials, also verify GitHub OAuth/read-only sync/webhook signatures and Gemini generation.
 8. Monitor logs and error rates. Application logs intentionally avoid request contents and credentials.
 
 ## Rollback and operations
@@ -52,4 +52,8 @@ The app service fails startup for missing/invalid required production settings a
 
 ## Current deployment status
 
-Deployment manifests and operator instructions exist. No real database, Supabase project, provider credentials, hosting project or production deployment was available for verification. Live deployment remains pending owner infrastructure and configuration.
+- Frontend: `https://devsphere-chi.vercel.app`.
+- API: `https://devsphere-api-chi.vercel.app`.
+- The API's `/health/live` and `/health/ready` endpoints have been verified; readiness reported the database connected and Supabase authentication configured.
+- The frontend uses the API URL above. Supabase email confirmations are currently auto-confirmed; review Auth redirect allow-list entries before enabling email recovery links.
+- GitHub and Gemini integrations remain disabled until their provider credentials are configured in the API project's environment.
