@@ -26,4 +26,21 @@ describe("API authentication recovery", () => {
     await expect(api("/dashboard")).rejects.toMatchObject({ status: 401 });
     expect(supabaseMock.auth.signOut).toHaveBeenCalledWith({ scope: "local" });
   });
+
+  it("retries an unauthorized API request with the refreshed access token", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response("", { status: 401 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    supabaseMock.auth.refreshSession.mockResolvedValueOnce({
+      data: { session: { access_token: "fresh-token" } },
+      error: null,
+    });
+
+    await expect(api<{ ok: boolean }>("/dashboard")).resolves.toEqual({ ok: true });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(new Headers(fetchMock.mock.calls[1][1]?.headers).get("Authorization")).toBe("Bearer fresh-token");
+    expect(supabaseMock.auth.signOut).not.toHaveBeenCalled();
+  });
 });

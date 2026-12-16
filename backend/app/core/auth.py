@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from functools import lru_cache
+from time import time
 from uuid import UUID
 
 import jwt
@@ -10,6 +11,9 @@ from jwt import PyJWKClient, PyJWTError
 from app.core.config import Settings, get_settings
 
 bearer_scheme = HTTPBearer(auto_error=False)
+# Supabase's signed token iat was measured ~222 seconds ahead of this backend.
+# Keep exp/nbf strict; tolerate only a bounded forward skew in iat below.
+MAX_JWT_IAT_FUTURE_SKEW_SECONDS = 300
 
 
 @dataclass(frozen=True)
@@ -48,8 +52,13 @@ def get_current_user(
             algorithms=["RS256", "ES256"],
             audience="authenticated",
             issuer=issuer,
-            options={"require": ["exp", "sub", "iss", "aud"]},
+            options={"require": ["exp", "iat", "sub", "iss", "aud"], "verify_iat": False},
         )
+        issued_at = claims["iat"]
+        if not isinstance(issued_at, (int, float)) or isinstance(issued_at, bool):
+            raise ValueError("JWT issued-at claim is invalid")
+        if issued_at > time() + MAX_JWT_IAT_FUTURE_SKEW_SECONDS:
+            raise ValueError("JWT was issued too far in the future")
         user_id = UUID(claims["sub"])
     except (PyJWTError, ValueError, KeyError) as exc:
         raise HTTPException(status_code=401, detail="The access token is invalid or expired.") from exc

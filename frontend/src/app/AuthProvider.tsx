@@ -26,9 +26,13 @@ export function AuthProvider({ children }: PropsWithChildren) {
     let unsubscribe: () => void = () => {};
     void import("./supabase").then(({ supabase }) => {
       if (!active || !supabase) return;
-      void supabase.auth.getSession().then(({ data }) => {
+      void supabase.auth.getSession().then(({ data, error }) => {
         if (!active) return;
-        setSession(data.session);
+        setSession(error ? null : data.session);
+        setLoading(false);
+      }).catch(() => {
+        if (!active) return;
+        setSession(null);
         setLoading(false);
       });
       const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
@@ -37,7 +41,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         setLoading(false);
       });
       unsubscribe = () => subscription.unsubscribe();
-    }).catch(() => setLoading(false));
+    }).catch(() => { if (active) setLoading(false); });
     return () => { active = false; unsubscribe(); };
   }, []);
 
@@ -48,8 +52,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
     signIn: async (email, password) => {
       const { supabase } = await import("./supabase");
       if (!supabase) throw new Error("Authentication is not configured.");
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
+      setSession(data.session);
+      setRecovery(false);
     },
     signUp: async (email, password, displayName) => {
       const { supabase } = await import("./supabase");
@@ -60,6 +66,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
         options: { data: { full_name: displayName }, emailRedirectTo: `${window.location.origin}/login` },
       });
       if (error) throw error;
+      setSession(data.session);
+      if (data.session) setRecovery(false);
       return !data.session;
     },
     signOut: async () => {
@@ -72,9 +80,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
       // Sign out this browser session first. A global sign-out can retain the
       // local session when an expired token or a transient network error blocks
       // the server-side revoke request.
-      await supabase.auth.signOut({ scope: "local" });
-      setSession(null);
-      setRecovery(false);
+      try {
+        await supabase.auth.signOut({ scope: "local" });
+      } finally {
+        setSession(null);
+        setRecovery(false);
+      }
     },
     resetPassword: async (email) => {
       const { supabase } = await import("./supabase");

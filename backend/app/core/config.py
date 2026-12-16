@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     api_v1_prefix: str = "/api/v1"
     database_url: str = Field(min_length=1)
     supabase_url: str | None = None
-    cors_origins: str = "http://localhost:5173"
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     log_level: str = "INFO"
     github_app_client_id: str | None = None
     github_app_client_secret: SecretStr | None = None
