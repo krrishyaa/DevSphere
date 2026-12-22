@@ -2,6 +2,7 @@ from pydantic import BaseModel
 
 from app.schemas.common import ActivityRead
 from app.schemas.project import ProjectRead
+from app.schemas.task import TaskRead
 
 
 class ProjectProgress(ProjectRead):
@@ -18,3 +19,4 @@ class DashboardRead(BaseModel):
     recent_projects: list[ProjectRead]
     project_progress: list[ProjectProgress]
     recent_activity: list[ActivityRead]
+    focus_tasks: list[TaskRead]

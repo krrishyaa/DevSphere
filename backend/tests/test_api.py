@@ -127,7 +127,24 @@ def test_empty_dashboard_is_based_on_empty_database(client):
         "recent_projects": [],
         "project_progress": [],
         "recent_activity": [],
+        "focus_tasks": [],
     }
+
+
+def test_dashboard_focus_orders_due_work_and_omits_completed_and_archived(client):
+    today = datetime.now(UTC).date()
+    archived = client.post("/api/v1/projects", json={"name": "Archived", "status": "archived"}).json()
+    for task in [
+        {"title": "Later", "priority": "critical"},
+        {"title": "Due today", "priority": "low", "due_date": today.isoformat()},
+        {"title": "Overdue", "priority": "medium", "due_date": (today - timedelta(days=1)).isoformat()},
+        {"title": "Finished", "status": "done"},
+        {"title": "Archived work", "project_id": archived["id"]},
+    ]:
+        assert client.post("/api/v1/tasks", json=task).status_code == 201
+    response = client.get("/api/v1/dashboard")
+    assert response.status_code == 200
+    assert [task["title"] for task in response.json()["focus_tasks"]] == ["Overdue", "Due today", "Later"]
 
 
 def test_github_connect_sync_repository_detail_and_project_association(client):

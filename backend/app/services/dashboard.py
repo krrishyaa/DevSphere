@@ -7,6 +7,7 @@ from app.repositories.profiles import ensure_profile
 from app.schemas.common import ActivityRead
 from app.schemas.dashboard import DashboardRead, ProjectProgress
 from app.schemas.project import ProjectRead
+from app.schemas.task import TaskRead
 
 
 def get_dashboard(session: Session, user: UserIdentity) -> DashboardRead:
@@ -27,6 +28,7 @@ def get_dashboard(session: Session, user: UserIdentity) -> DashboardRead:
             for item in data["project_progress"]
         ],
         recent_activity=[ActivityRead.model_validate(item) for item in recent_activity],
+        focus_tasks=[TaskRead.model_validate(task) for task in data["focus_tasks"]],
     )
     session.commit()
     return result

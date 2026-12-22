@@ -7,6 +7,7 @@ DevSphere is a private developer command center for an individual developer. It 
 - Supabase email authentication and protected API access.
 - Project and task management, search, filters, archive/restore and activity timelines.
 - Dashboard and analytics based on saved records and recorded events.
+- A focus queue surfaces overdue and due-today tasks, then ranks remaining work by priority. Completed tasks and work in archived projects are excluded.
 - Optional GitHub App connection for read-only repository, branch, commit, pull-request and issue information. Signed webhooks can invalidate cached data and record bounded repository events for linked projects.
 - Optional Gemini assistant for project questions, validated task proposals and weekly insights. AI proposals never mutate records until the user explicitly confirms a separate action.
 - Owner-scoped project, task, activity and analytics exports plus factual progress reports.
@@ -29,7 +30,17 @@ The browser uses Supabase Auth with public URL/anon-key settings and a typed API
 
 Requirements: Node.js 20.19+ or 22.12+, Python 3.12+, and PostgreSQL 15+.
 
-1. Copy `backend/.env.example` to `backend/.env`; set a real local PostgreSQL `DATABASE_URL` and Supabase `SUPABASE_URL`.
+For a project-local PostgreSQL instance on Windows, run the following from the repository root. The script initializes a local cluster if needed, starts it on port 5433, creates the `DevSphere` database if absent, and updates `backend/.env`. Supply the path to a file containing the PostgreSQL password. The cluster and local environment file are excluded from Git.
+
+```powershell
+.\scripts\start-local-postgres.ps1 -PasswordFile "$HOME\Desktop\pass.txt"
+```
+
+Use `-PostgresBin` to select a different PostgreSQL installation and `-Port` to change the port. To stop the local instance, run `pg_ctl -D backend/.postgres-data -w stop` using the same PostgreSQL installation. If you already run a PostgreSQL server, configure `DATABASE_URL` for that server instead.
+
+Supabase remains the identity provider. The local PostgreSQL database stores application data and does not replace Supabase sign-in.
+
+1. If you used the PostgreSQL script, keep the generated `backend/.env` and set `SUPABASE_URL`. Otherwise copy `backend/.env.example` to `backend/.env` and set `DATABASE_URL` and `SUPABASE_URL`.
 2. Copy `frontend/.env.example` to `frontend/.env.local`; set the matching Supabase URL and public publishable key. Never place a secret/service-role key in frontend variables.
 3. In Supabase Auth settings, enable email confirmations and allow `http://localhost:5173/login` as a redirect URL.
 4. Install, migrate and start the backend:
@@ -90,6 +101,7 @@ The repository includes a Render backend manifest and Vercel SPA rewrites/securi
 
 - [Project specification](docs/PROJECT_SPEC.md)
 - [Architecture](docs/ARCHITECTURE.md)
+- [Interview walkthrough](docs/INTERVIEW_GUIDE.md)
 - [API reference](docs/API_REFERENCE.md)
 - [Local setup](docs/SETUP.md)
 - [Deployment](docs/DEPLOYMENT.md)

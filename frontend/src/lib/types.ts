@@ -59,4 +59,5 @@ export interface Dashboard {
   recent_projects: Project[];
   project_progress: ProjectProgress[];
   recent_activity: Activity[];
+  focus_tasks: Task[];
 }

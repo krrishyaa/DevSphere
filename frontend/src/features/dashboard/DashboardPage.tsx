@@ -8,6 +8,7 @@ import { ActivityRow } from "../../components/ActivityRow";
 import { ProjectCard } from "../../components/ProjectCard";
 import { StatusBadge } from "../../components/StatusBadge";
 import { Button, Card, EmptyState, ErrorPanel, Loading, PageHeader } from "../../components/ui";
+import { FocusQueue } from "./FocusQueue";
 
 function ProgressRing({ progress }: { progress: number }) {
   return (
@@ -202,6 +203,8 @@ export function DashboardPage() {
               )}
             </Card>
           </section>
+
+          <FocusQueue tasks={data.focus_tasks ?? []} />
 
           <Card className="shortcuts-card">
             <div className="section-heading" style={{ marginBottom: 0 }}>

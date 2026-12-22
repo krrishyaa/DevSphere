@@ -9,7 +9,9 @@
 
 ## Configure the backend
 
-Copy `backend/.env.example` to `backend/.env`. Set a real `DATABASE_URL` for PostgreSQL and your Supabase project URL. Do not commit the local file.
+For a Windows project-local PostgreSQL instance, run `.\scripts\start-local-postgres.ps1 -PasswordFile "$HOME\Desktop\pass.txt"` from the repository root. It creates `DevSphere` on port 5433 and updates `backend/.env`. See the README for options. Supabase is still used for sign-in.
+
+Keep the file created by the script, or copy `backend/.env.example` to `backend/.env` if using another PostgreSQL server. Set `DATABASE_URL` and your Supabase project URL. Do not commit the local file.
 
 | Variable | Required? | Purpose |
 | --- | --- | --- |
@@ -62,6 +64,8 @@ npm run dev
 ```
 
 Open `http://localhost:5173`. Development OpenAPI docs are at `http://localhost:8000/docs`. `/health/live` checks process liveness; `/health/ready` opens the configured database and reports auth/GitHub/webhook/Gemini configuration status.
+
+An optional PostgreSQL integration test uses `TEST_POSTGRES_URL` and rolls back its test records. Run `python -m pytest tests/test_postgres_integration.py` from `backend/` after applying migrations to the selected database.
 
 ## Optional GitHub App
 

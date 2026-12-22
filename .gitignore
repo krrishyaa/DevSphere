@@ -4,6 +4,7 @@
 !.env.example
 !**/.env.example
 backend/.env
+backend/.postgres-data/
 frontend/.env.local
 
 # Python

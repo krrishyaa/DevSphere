@@ -4571,3 +4571,17 @@ select:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+.focus-queue { align-self: start; }
+.focus-queue-heading { margin-bottom: 8px; }
+.focus-queue-description, .focus-queue-empty { color: hsl(var(--muted)); font-size: 13px; }
+.focus-queue-list { list-style: none; padding: 0; margin: 15px 0 0; }
+.focus-queue-list li { border-top: 1px solid hsl(var(--border)); }
+.focus-queue-list a { display: grid; gap: 7px; padding: 10px 0; border-radius: 4px; }
+.focus-queue-list a:hover .focus-task-title { color: hsl(var(--accent)); }
+.focus-task-title, .focus-task-meta { display: flex; align-items: center; gap: 8px; }
+.focus-task-title { justify-content: space-between; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.focus-task-title svg { flex: none; color: hsl(var(--muted)); }
+.focus-task-meta { color: hsl(var(--muted)); font-size: 11px; flex-wrap: wrap; }
+.focus-queue-empty { margin-top: 15px; }
+.focus-queue-link { display: inline-flex; align-items: center; gap: 4px; margin-top: 12px; }
