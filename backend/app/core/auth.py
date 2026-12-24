@@ -56,11 +56,11 @@ def get_current_user(
         )
         issued_at = claims["iat"]
         if not isinstance(issued_at, (int, float)) or isinstance(issued_at, bool):
-            raise ValueError("JWT issued-at claim is invalid")
+            raise TypeError("JWT issued-at claim is invalid")
         if issued_at > time() + MAX_JWT_IAT_FUTURE_SKEW_SECONDS:
             raise ValueError("JWT was issued too far in the future")
         user_id = UUID(claims["sub"])
-    except (PyJWTError, ValueError, KeyError) as exc:
+    except (PyJWTError, ValueError, TypeError, KeyError) as exc:
         raise HTTPException(status_code=401, detail="The access token is invalid or expired.") from exc
 
     metadata = claims.get("user_metadata") or {}

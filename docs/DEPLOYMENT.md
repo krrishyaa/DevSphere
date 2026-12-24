@@ -52,8 +52,8 @@ The app service fails startup for missing/invalid required production settings a
 
 ## Current deployment status
 
-- Frontend: `https://devsphere-chi.vercel.app`.
-- API: `https://devsphere-api-chi.vercel.app`.
-- The API's `/health/live` and `/health/ready` endpoints have been verified; readiness reported the database connected and Supabase authentication configured.
-- The frontend uses the API URL above. Supabase email confirmations are currently auto-confirmed; review Auth redirect allow-list entries before enabling email recovery links.
-- GitHub and Gemini integrations remain disabled until their provider credentials are configured in the API project's environment.
+- Frontend: `https://devsphere-delta-roan.vercel.app`.
+- API: `https://devsphere-api-sage.vercel.app`.
+- The API's `/health/live` and `/health/ready` endpoints verify that the database is connected, Supabase authentication is configured, and Gemini is configured.
+- The frontend uses the API URL above. Supabase Auth redirect allow-list entries should include `https://devsphere-delta-roan.vercel.app/login` before enabling email confirmation or recovery links.
+- GitHub integration remains disabled until its provider credentials are configured in the API project's environment.

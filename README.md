@@ -2,7 +2,7 @@
 
 **Private Developer Command Center**
 
-[Live demo](https://devsphere-chi.vercel.app/)
+[Live demo](https://devsphere-delta-roan.vercel.app/)
 
 DevSphere is a private developer command center for an individual developer. It brings projects, tasks, recorded activity, analytics, notifications and optional developer integrations into one owner-scoped workspace. It does not invent sample activity or productivity scores.
 
